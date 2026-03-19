@@ -1,4 +1,4 @@
-package States;
+package Event;
 
 public class StartOfService {
 }
