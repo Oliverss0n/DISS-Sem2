@@ -5,15 +5,16 @@ import java.util.Random;
 public class ExponentialDist {
     //Vygenerovane pomocou AI
     private Random random;
-    private double lambda;
+    private double mean;
 
-    public ExponentialDist(double lambda, Random genSeed) {
+
+    public ExponentialDist(double mean, Random genSeed) {
         this.random = new Random(genSeed.nextLong());
-        this.lambda = lambda;
+        this.mean = mean;
     }
 
     public double sample() {
-        return -Math.log(1 - random.nextDouble()) / lambda;
+        return -Math.log(random.nextDouble()) * this.mean;
     }
 
 

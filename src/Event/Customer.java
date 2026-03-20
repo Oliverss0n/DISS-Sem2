@@ -2,6 +2,13 @@ package Event;
 
 public class Customer {
 
-    public Customer() {
+    private int id;
+
+    public Customer(int id) {
+        this.id = id;
+    }
+
+    public int getId() {
+        return id;
     }
 }

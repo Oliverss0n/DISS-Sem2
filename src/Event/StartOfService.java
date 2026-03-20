@@ -20,4 +20,10 @@ public class StartOfService extends EventSimulation {
 
         sim.planEvent(endEvent);
     }
+
+    @Override
+    public String toString() {
+        return String.format("%8.2f | START OBS | Zakaznik #%d ide na rad",
+                getTime(), customer.getId());
+    }
 }

@@ -21,4 +21,10 @@ public class EndOfService extends EventSimulation {
             sim.setAvailable(true);
         }
     }
+
+    @Override
+    public String toString() {
+        return String.format("%8.2f | KONIEC OBS| Zakaznik #%d opusta system",
+                getTime(), customer.getId());
+    }
 }

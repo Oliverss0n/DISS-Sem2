@@ -45,6 +45,7 @@ public abstract class EventCore extends MonteCarloCore {
             }
 
             current.execute();
+            System.out.println(current.toString());
         }
 
     }

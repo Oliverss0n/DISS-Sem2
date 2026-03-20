@@ -15,7 +15,9 @@ public class SimulationCore extends EventCore {
     protected boolean isAvailable;
     private Random genSeed;
     private ExponentialDist arrivalGen;
-    private ExponentialDist serviceGen;
+    private TriangularDist serviceGen;
+
+
 
     public SimulationCore(double max) {
         super(max);
@@ -24,8 +26,8 @@ public class SimulationCore extends EventCore {
     @Override
     protected void beforeSimulation() {
         this.genSeed = new Random();
-        this.arrivalGen = new ExponentialDist(5, genSeed);
-        this.serviceGen = new ExponentialDist(10, genSeed);
+        this.arrivalGen = new ExponentialDist(60, genSeed);
+        this.serviceGen = new TriangularDist(10, 120, 35, genSeed);
         this.customers = new LinkedList<>();
     }
 
@@ -38,7 +40,7 @@ public class SimulationCore extends EventCore {
         this.isAvailable = true;
 
 
-        Customer initial = new Customer();
+        Customer initial = new Customer(0);
         Arrival start = new Arrival(0, this, initial);
         planEvent(start);
     }
@@ -70,7 +72,7 @@ public class SimulationCore extends EventCore {
         return arrivalGen;
     }
 
-    public ExponentialDist getServiceGen() {
+    public TriangularDist getServiceGen() {
         return serviceGen;
     }
 
