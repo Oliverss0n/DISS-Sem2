@@ -1,8 +1,7 @@
 package Core;
 
-
-import Distributions.ExponentialDist;
-import Event.Event;
+import Event.*;
+import Distributions.*;
 
 import java.util.PriorityQueue;
 
@@ -13,15 +12,13 @@ public class EventCore extends MonteCarloCore {
     private double maxTime;
 
 
-
-
     public EventCore(double max, PriorityQueue<Event> events) {
         this.maxTime = max;
         this.events = events;
     }
 
     public void planEvent(Event event) {
-        if(event.getTime() < this.currentTime) {
+        if (event.getTime() >= this.currentTime) {
             events.add(event);
         }
     }
@@ -39,11 +36,6 @@ public class EventCore extends MonteCarloCore {
 
     @Override
     protected void doReplication() {
-        /*actualEvent event = prioritný_front.getFirst();
-	current_time = event.getTime();
-	if (current_time > max_time) break;
-
-	event.execute();*/
 
         while(this.running && !events.isEmpty()) {
             Event current = events.poll();
@@ -59,8 +51,9 @@ public class EventCore extends MonteCarloCore {
 
     }
 
-    public double getCurrentTime() {
-        return currentTime;
+    public void reset() {
+        this.events.clear();
+        this.currentTime = 0;
     }
 
     @Override

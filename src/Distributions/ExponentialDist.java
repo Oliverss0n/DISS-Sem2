@@ -7,8 +7,8 @@ public class ExponentialDist {
     private Random random;
     private double lambda;
 
-    public ExponentialDist(double lambda) {
-        this.random = new Random();
+    public ExponentialDist(double lambda, Random genSeed) {
+        this.random = new Random(genSeed.nextLong());
         this.lambda = lambda;
     }
 
