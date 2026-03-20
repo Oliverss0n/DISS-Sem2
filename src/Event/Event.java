@@ -3,14 +3,15 @@ package Event;
 import Core.EventCore;
 import Core.SimulationCore;
 
-public abstract class Event {
+public abstract class Event implements Comparable<Event> {
+    //comparable
 
     private double time;
-    protected SimulationCore simulationCore;
+    protected EventCore eventCore;
 
-    public Event(double time, SimulationCore simulationCore) {
+    public Event(double time, EventCore eventCore) {
         this.time = time;
-        this.simulationCore = simulationCore;
+        this.eventCore = eventCore;
     }
 
     public double getTime() {
@@ -22,5 +23,11 @@ public abstract class Event {
     }
 
     public abstract void execute();
+
+    @Override
+    public int compareTo(Event o) {
+        return Double.compare(this.time, o.getTime());
+    }
+
 
 }

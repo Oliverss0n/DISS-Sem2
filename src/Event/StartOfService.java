@@ -1,27 +1,23 @@
 package Event;
 
+import Core.EventCore;
 import Core.SimulationCore;
-import Distributions.ExponentialDist;
-
-import java.util.Random;
 
 public class StartOfService extends EventSimulation {
 
-
-    public StartOfService(double time, SimulationCore simulationCore, Customer customer) {
-        super(time, simulationCore,customer);
+    public StartOfService(double time, EventCore eventCore, Customer customer) {
+        super(time, eventCore, customer);
     }
 
     @Override
     public void execute() {
+        SimulationCore sim = (SimulationCore) this.eventCore;
 
-        double duration = simulationCore.getServiceGen().sample();
+        double duration = sim.getServiceGen().sample();
         double endTime = this.getTime() + duration;
 
-        EndOfService endEvent = new EndOfService(endTime, simulationCore, this.customer);
+        EndOfService endEvent = new EndOfService(endTime, sim, this.customer);
 
-        simulationCore.planEvent(endEvent);
+        sim.planEvent(endEvent);
     }
-
-
 }

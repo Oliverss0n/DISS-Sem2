@@ -1,23 +1,24 @@
 package Event;
 
+import Core.EventCore;
 import Core.SimulationCore;
 
-public class EndOfService extends EventSimulation{
+public class EndOfService extends EventSimulation {
 
-
-    public EndOfService(double time, SimulationCore simulationCore, Customer customer) {
-        super(time, simulationCore, customer);
+    public EndOfService(double time, EventCore eventCore, Customer customer) {
+        super(time, eventCore, customer);
     }
 
     @Override
     public void execute() {
-        if (!simulationCore.isQueueEmpty()) {
-            Customer nextCustomer = simulationCore.getFirstCustomer();
-            StartOfService nextStart = new StartOfService(this.getTime(), simulationCore, nextCustomer);
-            simulationCore.planEvent(nextStart);
+        SimulationCore sim = (SimulationCore) this.eventCore;
+        if (!sim.isQueueEmpty()) {
+            Customer nextCustomer = sim.popFirstCustomer();
+
+            StartOfService nextStart = new StartOfService(this.getTime(), sim, nextCustomer);
+            sim.planEvent(nextStart);
         } else {
-            simulationCore.setAvailable(true);
+            sim.setAvailable(true);
         }
     }
-
 }

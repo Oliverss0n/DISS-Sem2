@@ -5,16 +5,16 @@ import Distributions.*;
 
 import java.util.PriorityQueue;
 
-public class EventCore extends MonteCarloCore {
+public abstract class EventCore extends MonteCarloCore {
 
-    private PriorityQueue<Event> events;
-    private double currentTime;
+    protected PriorityQueue<Event> events;
+    protected double currentTime;
     private double maxTime;
 
 
-    public EventCore(double max, PriorityQueue<Event> events) {
+    public EventCore(double max) {
         this.maxTime = max;
-        this.events = events;
+        this.events = new PriorityQueue<>();
     }
 
     public void planEvent(Event event) {
@@ -24,15 +24,14 @@ public class EventCore extends MonteCarloCore {
     }
 
 
-    @Override
-    protected void beforeSimulation() {
 
-    }
+    protected abstract void beforeSimulation();
 
-    @Override
-    protected void beforeReplication() {
+    protected abstract void beforeReplication();
 
-    }
+    protected abstract void afterReplication();
+
+    protected abstract void afterSimulation();
 
     @Override
     protected void doReplication() {
@@ -46,23 +45,13 @@ public class EventCore extends MonteCarloCore {
             }
 
             current.execute();
-
         }
 
     }
 
-    public void reset() {
-        this.events.clear();
-        this.currentTime = 0;
+    public double getCurrentTime() {
+        return currentTime;
     }
 
-    @Override
-    protected void afterReplication() {
 
-    }
-
-    @Override
-    protected void afterSimulation() {
-
-    }
 }

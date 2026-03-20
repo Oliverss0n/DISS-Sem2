@@ -1,18 +1,17 @@
 package Event;
 
+import Core.EventCore;
 import Core.SimulationCore;
 
 public class EventSimulation extends Event{
 
     protected Customer customer;
 
-    public EventSimulation(double time, SimulationCore simulationCore, Customer customer) {
-        super(time, simulationCore);
+    public EventSimulation(double time, EventCore eventcore, Customer customer) {
+        super(time, eventcore);
         this.customer = customer;
     }
 
     @Override
-    public void execute() {
-
-    }
+    public void execute() {}
 }
