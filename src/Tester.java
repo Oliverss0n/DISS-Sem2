@@ -11,6 +11,7 @@ import java.util.Random;
 
 public class Tester {
 
+    //trieda kompletne vygenerovana pomocou AI
     public static void main(String[] args) {
         int samples = 1000;
         int bins = 20;
@@ -97,6 +98,8 @@ public class Tester {
 
     private static void runTestWithExpected(double[] data, double[] edges, double[] expected, int k) {
         int[] observed = new int[k];
+
+        // Spočítame výskyty v intervaloch
         for (double d : data) {
             for (int i = 0; i < k; i++) {
                 if (d >= edges[i] && d < edges[i+1]) {
@@ -105,14 +108,37 @@ public class Tester {
                 }
             }
         }
+
+        // Hlavička tabuľky pre konzolu
+        System.out.println("---------------------------------------------------------------------------");
+        System.out.printf("%-3s | %-20s | %-8s | %-8s | %-12s\n", "Bin", "Interval (od - do)", "Obs (O)", "Exp (E)", "(O-E)^2 / E");
+        System.out.println("---------------------------------------------------------------------------");
+
         double chi2 = 0;
         for (int i = 0; i < k; i++) {
-            chi2 += Math.pow(observed[i] - expected[i], 2) / expected[i];
+            // Výpočet čiastkového Chi-kvadrátu pre tento bin
+            double diff = observed[i] - expected[i];
+            double partialChi2 = Math.pow(diff, 2) / expected[i];
+            chi2 += partialChi2;
+
+            // Formátovanie hranice pre krajší výpis (aby tam nebolo Double.MAX_VALUE)
+            String rangeTo = (edges[i+1] > 1000000) ? "inf" : String.format("%.2f", edges[i+1]);
+            String range = String.format("[%.2f - %s)", edges[i], rangeTo);
+
+            System.out.printf("%-3d | %-20s | %-8d | %-8.2f | %-12.4f\n",
+                    i, range, observed[i], expected[i], partialChi2);
         }
-        double criticalValue = 30.14;
-        System.out.printf("Vypocitane Chi^2: %.4f\n", chi2);
-        if (chi2 < criticalValue) System.out.println("VYSLEDOK: Zhoda potvrdena.");
-        else System.out.println("VYSLEDOK: Zhoda zamietnuta.");
+
+        double criticalValue = 30.14; // Pre 20 binov (df=19) a alfa=0.05
+        System.out.println("---------------------------------------------------------------------------");
+        System.out.printf("CELKOVY CHI-KVADRAT (suma): %.4f\n", chi2);
+        System.out.printf("KRITICKA HODNOTA (tabulkova): %.2f\n", criticalValue);
+
+        if (chi2 < criticalValue) {
+            System.out.println("VYSLEDOK: Chi^2 < Krit. hodnota => ZHODA POTVRDENA.");
+        } else {
+            System.out.println("VYSLEDOK: Chi^2 > Krit. hodnota => ZHODA ZAMIETNUTA.");
+        }
     }
 
     private static double triangularCDF(double x, double a, double b, double c) {

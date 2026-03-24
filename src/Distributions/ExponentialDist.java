@@ -3,7 +3,7 @@ package Distributions;
 import java.util.Random;
 
 public class ExponentialDist {
-    //Vygenerovane pomocou AI
+
     private Random random;
     private double mean;
 
@@ -13,6 +13,7 @@ public class ExponentialDist {
         this.mean = mean;
     }
 
+    //Vygenerovane pomocou AI
     public double sample() {
         return -Math.log(random.nextDouble()) * this.mean;
     }

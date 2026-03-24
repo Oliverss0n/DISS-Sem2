@@ -3,7 +3,7 @@ package Event;
 import Core.EventCore;
 import Core.SimulationCore;
 
-public class EventSimulation extends Event{
+public abstract class EventSimulation extends Event{
 
     protected Customer customer;
 
@@ -13,5 +13,5 @@ public class EventSimulation extends Event{
     }
 
     @Override
-    public void execute() {}
+    public abstract void execute();
 }

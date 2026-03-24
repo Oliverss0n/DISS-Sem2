@@ -11,17 +11,18 @@ public class EndOfService extends EventSimulation {
 
     @Override
     public void execute() {
-        SimulationCore sim = (SimulationCore) this.eventCore;
-        if (!sim.isQueueEmpty()) {
-            Customer nextCustomer = sim.popFirstCustomer();
+        SimulationCore simCore = (SimulationCore) this.eventCore;
+        if (!simCore.isQueueEmpty()) {
+            Customer nextCustomer = simCore.getNextCustomer();
 
-            StartOfService nextStart = new StartOfService(this.getTime(), sim, nextCustomer);
-            sim.planEvent(nextStart);
+            StartOfService nextStart = new StartOfService(this.getTime(), simCore, nextCustomer);
+            simCore.planEvent(nextStart);
         } else {
-            sim.setAvailable(true);
+            simCore.setAvailable(true);
         }
     }
 
+    //pomocny vypis vygenerovany AI
     @Override
     public String toString() {
         return String.format("%8.2f | KONIEC OBS| Zakaznik #%d opusta system",

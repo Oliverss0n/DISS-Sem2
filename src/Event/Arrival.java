@@ -14,22 +14,23 @@ public class Arrival extends EventSimulation {
 
     @Override
     public void execute() {
-        SimulationCore sim = (SimulationCore) this.eventCore;
+        SimulationCore simCore = (SimulationCore) this.eventCore;
 
-        double nextTime = this.getTime() + sim.getArrivalGen().sample();
-        Arrival nextArrival = new Arrival(nextTime, sim, new Customer(this.customer.getId()+1));
-        sim.planEvent(nextArrival);
+        double nextTime = this.getTime() + simCore.getArrivalGen().sample();
+        Arrival nextArrival = new Arrival(nextTime, simCore, new Customer(this.customer.getId()+1));
+        simCore.planEvent(nextArrival);
 
-        if (sim.isAvailable()) {
-            sim.setAvailable(false);
-
-            StartOfService start = new StartOfService(this.getTime(), sim, this.customer);
-            sim.planEvent(start);
+        if (simCore.isAvailable()) {
+            simCore.setAvailable(false);
+            this.customer.setArrivalTimeInQueue(this.getTime());
+            StartOfService start = new StartOfService(this.getTime(), simCore, this.customer);
+            simCore.planEvent(start);
         } else {
-            sim.addCustomerToQueue(this.customer);
+            simCore.addCustomerToQueue(this.customer);
         }
     }
 
+    //pomocny vypis vygenerovany AI
     @Override
     public String toString() {
         return String.format("%8.2f | PRICHOD   | Zakaznik #%d prichadza",

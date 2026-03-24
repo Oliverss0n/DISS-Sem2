@@ -7,7 +7,7 @@ public class TimeStat {
 
     //1. atr cas poslednej zmeny
     //2. atr suma hodnot
-    // uzivate lsi tam poslal napr. nova hodnota vo fronte = 5 takze poznaci si do tej statistiky: aktualny stav doteraz bol 4, ten si pamata
+    // uzivate lsi tam poslal napr. novu hodnota vo fronte = 5 takze poznaci si do tej statistiky: aktualny stav doteraz bol 4, ten si pamata
     // pamata si cas poslednej zmeny
     // zobere si aktualny simulacny cas, ktory si nacita priamo z sim. jadra urobi si diferenciu: akt sim cas - cas poslednej zmeny * doterajsi stav v statistike a pripocita do sumy
     // a ked si vyziadam metodou priemer tak to vydeli aktualnym simulacnym casom.
@@ -26,7 +26,7 @@ public class TimeStat {
 
     public void add(double newValue) {
         double currentTime = core.getCurrentTime();
-        sum += lastValue * (currentTime - lastChangeTime);
+        sum += (currentTime - lastChangeTime) * lastValue;
         lastChangeTime = currentTime;
         lastValue = newValue;
     }

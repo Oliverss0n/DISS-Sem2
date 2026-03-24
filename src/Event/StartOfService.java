@@ -11,16 +11,19 @@ public class StartOfService extends EventSimulation {
 
     @Override
     public void execute() {
-        SimulationCore sim = (SimulationCore) this.eventCore;
+        SimulationCore simCore = (SimulationCore) this.eventCore;
+        double waited = this.getTime() - this.customer.getArrivalTimeInQueue();
+        simCore.getWaitTimeStat().add(waited);
 
-        double duration = sim.getServiceGen().sample();
+        double duration = simCore.getServiceGen().sample();
         double endTime = this.getTime() + duration;
 
-        EndOfService endEvent = new EndOfService(endTime, sim, this.customer);
+        EndOfService endEvent = new EndOfService(endTime, simCore, this.customer);
 
-        sim.planEvent(endEvent);
+        simCore.planEvent(endEvent);
     }
 
+    //pomocny vypis vygenerovany AI
     @Override
     public String toString() {
         return String.format("%8.2f | START OBS | Zakaznik #%d ide na rad",
