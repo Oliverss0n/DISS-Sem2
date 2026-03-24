@@ -12,8 +12,11 @@ public class StartOfService extends EventSimulation {
     @Override
     public void execute() {
         SimulationCore simCore = (SimulationCore) this.eventCore;
+
+        //tieto 2 riadky vygenerovvane pomocou AI pre prácu so štatistikami
         double waited = this.getTime() - this.customer.getArrivalTimeInQueue();
         simCore.getWaitTimeStat().add(waited);
+        //
 
         double duration = simCore.getServiceGen().sample();
         double endTime = this.getTime() + duration;

@@ -20,11 +20,11 @@ public class Tester {
         System.out.println("=== CHI-SQUARE TEST (n=" + samples + ") ===");
 
         // Vygenerujeme dáta pre oba testy
-        double[] expData = generateExponentialData(samples, 60.0, rand);
+        double[] expData = generateExponentialData(samples, 50, rand);
         double[] triData = generateTriangularData(samples, 10, 120, 35, rand);
 
         // 1. Test Exponenciálneho
-        testExponential(expData, bins, 60.0);
+        testExponential(expData, bins, 50);
 
         System.out.println("\n" + "-".repeat(40) + "\n");
 

@@ -2,6 +2,8 @@ package Event;
 
 public class Customer {
     private final int id;
+
+    //atribút navrhnutý AI
     private double arrivalTimeInQueue;
 
     public Customer(int id) {

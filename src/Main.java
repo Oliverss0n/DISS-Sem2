@@ -6,9 +6,9 @@ public class Main {
         double maxTime = 1000000000;
         SimulationCore sim = new SimulationCore(maxTime);
 
-        System.out.println("--- SPUSTAM TESTOVACIU REPLIKACIU ---");
+        System.out.println("------ TEST -----");
         sim.runSimulation(1);
 
-        System.out.println("--- SIMULACIA SKONCILA ---");
+        System.out.println("--- Koniec ---");
     }
 }

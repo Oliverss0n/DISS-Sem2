@@ -22,6 +22,8 @@ public class Arrival extends EventSimulation {
 
         if (simCore.isAvailable()) {
             simCore.setAvailable(false);
+
+            //riadok navrhla AI pre prácu so štatistikami
             this.customer.setArrivalTimeInQueue(this.getTime());
             StartOfService start = new StartOfService(this.getTime(), simCore, this.customer);
             simCore.planEvent(start);

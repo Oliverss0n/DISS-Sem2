@@ -11,7 +11,7 @@ import java.util.Random;
 
 public class SimulationCore extends EventCore {
 
-    protected LinkedList<Customer> customers; //!!!!!!!!
+    protected LinkedList<Customer> customers;
     protected boolean isAvailable;
     private Random genSeed;
     private ExponentialDist arrivalGen;
@@ -29,8 +29,6 @@ public class SimulationCore extends EventCore {
     @Override
     protected void beforeSimulation() {
         this.genSeed = new Random();
-        //this.arrivalGen = new ExponentialDist(120, genSeed);
-        //this.serviceGen = new TriangularDist(10, 120, 35, genSeed);
         this.arrivalGen = new ExponentialDist(50, genSeed);
         this.serviceGen = new TriangularDist(20, 40, 30, genSeed);
         this.customers = new LinkedList<>();
