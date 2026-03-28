@@ -2,10 +2,8 @@ package AirportActions;
 
 import Core.AirportSimulationCore;
 import Core.EventCore;
-import Core.SimulationCore;
 import Event.Customer;
 import Event.EventSimulation;
-import Event.StartOfService;
 
 public class ArrivalAP extends EventSimulation {
     public ArrivalAP(double time, EventCore eventcore, Customer customer) {
@@ -15,22 +13,41 @@ public class ArrivalAP extends EventSimulation {
     @Override
     public void execute() {
         AirportSimulationCore simCore = (AirportSimulationCore) eventCore;
+
+        // --- 1. PLÁNOVANIE ĎALŠIEHO PRÍCHODU ---
         double nextTime = this.getTime() + simCore.getArrivalGen().sample();
 
-        //Arrival nextArrival = new Arrival(nextTime, simCore, new Customer(this.customer.getId()+1));
-        //simCore.planEvent(nextArrival);
-/*
-        if (simCore.isAvailable()) {
-            simCore.setAvailable(false);
+        // Tu ešte nevieme, do ktorej rady pôjde ďalší, tak mu zatiaľ
+        // priradíme -1 alebo 0, to sa vyrieši až v jeho vlastnom execute.
+        Customer nextCustomer = new Customer(this.customer.getId() + 1, simCore.getBoxCountGen().sample());
+        ArrivalAP nextArrival = new ArrivalAP(nextTime, simCore, nextCustomer);
+        simCore.planEvent(nextArrival);
 
-            //riadok navrhla AI pre prácu so štatistikami
-            this.customer.setArrivalTimeInQueue(this.getTime());
-            StartOfService start = new StartOfService(this.getTime(), simCore, this.customer);
-            simCore.planEvent(start);
+        this.customer.setArrivalTimeInQueue(this.getTime());
+
+        int q1Size = simCore.getQueue1().size();
+        int q2Size = simCore.getQueue2().size();
+
+        int chosenQueue;
+        if (q1Size < q2Size) {
+            chosenQueue = 1;
+        } else if (q2Size < q1Size) {
+            chosenQueue = 2;
         } else {
-            simCore.addCustomerToQueue(this.customer);
+            chosenQueue = simCore.getChooseQueue().nextBoolean() ? 1 : 2;
         }
-*/
+
+        this.customer.setAssignedLine(chosenQueue);
+
+        if (simCore.isGiveBoxAvailable(this.customer)) {
+            simCore.setGiveBoxAvailable(this.customer, false);
+
+            GiveBox givebox = new GiveBox(this.getTime(), simCore, this.customer);
+            simCore.planEvent(givebox);
+        } else {
+
+            simCore.addCustomerToInitQueue(this.customer);
+        }
 
     }
 }
