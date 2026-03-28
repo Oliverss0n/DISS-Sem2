@@ -3,6 +3,7 @@ package Core;
 import Event.*;
 import Distributions.*;
 
+import java.util.List;
 import java.util.PriorityQueue;
 
 public abstract class EventCore extends MonteCarloCore {
@@ -12,6 +13,9 @@ public abstract class EventCore extends MonteCarloCore {
     //metoda zaregistruj delegatov
 
     //na form1 zavolam refreshgui, kde zavola nad delegatmi refresh (nie v tejto triede)
+
+    //delegati
+    private List<ISimDelegate> delegates;
 
     protected PriorityQueue<Event> events;
     protected double currentTime;
@@ -50,7 +54,7 @@ public abstract class EventCore extends MonteCarloCore {
         while(this.running && !events.isEmpty()) {
             while(isPaused) { //cez getter/setter nastavovat na gui
                 try {
-                    Thread.sleep(100); //takto
+                    Thread.sleep(100); //takto?
                 } catch (InterruptedException e) {
                     e.printStackTrace();
                 }
@@ -67,6 +71,12 @@ public abstract class EventCore extends MonteCarloCore {
 
     }
 
+    public double getCurrentTime() {
+        return currentTime;
+    }
+
+    //----------------------------------------------------------- PO CHECKPOINTE -----------------------------------------------------------
+
     public boolean isPaused() {
         return isPaused;
     }
@@ -75,8 +85,9 @@ public abstract class EventCore extends MonteCarloCore {
         isPaused = paused;
     }
 
-    public double getCurrentTime() {
-        return currentTime;
+    public void registerDelegate(ISimDelegate delegate)
+    {
+        delegates.add(delegate);
     }
 
 
