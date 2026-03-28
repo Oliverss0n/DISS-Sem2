@@ -46,9 +46,9 @@ public class SimulationCore extends EventCore {
         this.currentTime = 0;
         this.isAvailable = true;
 
-        Customer initial = new Customer(0);
-        Arrival start = new Arrival(0, this, initial);
-        planEvent(start);
+        //Customer initial = new Customer(0);
+        //Arrival start = new Arrival(0, this, initial);
+        //planEvent(start);
     }
 
     @Override

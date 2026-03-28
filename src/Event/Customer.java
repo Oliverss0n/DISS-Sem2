@@ -1,5 +1,6 @@
 package Event;
 
+import java.util.ArrayList;
 import java.util.List;
 
 public class Customer {
@@ -10,9 +11,9 @@ public class Customer {
 
     private List<Box> boxes;
 
-    public Customer(int id, List<Box> boxes) {
+    public Customer(int id, int boxesCount) {
         this.id = id;
-        this.boxes = boxes;
+        this.boxes = new ArrayList<>();;
     }
 
     public void setArrivalTimeInQueue(double time) {

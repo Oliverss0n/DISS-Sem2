@@ -4,8 +4,8 @@ import Core.EventCore;
 import Event.Customer;
 import Event.EventSimulation;
 
-public class StartBoxCheck extends EventSimulation {
-    public StartBoxCheck(double time, EventCore eventcore, Customer customer) {
+public class StartMetalCheck extends EventSimulation {
+    public StartMetalCheck(double time, EventCore eventcore, Customer customer) {
         super(time, eventcore, customer);
     }
 
