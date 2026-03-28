@@ -1,13 +1,18 @@
 package Event;
 
+import java.util.List;
+
 public class Customer {
     private final int id;
 
     //atribút navrhnutý AI
     private double arrivalTimeInQueue;
 
-    public Customer(int id) {
+    private List<Box> boxes;
+
+    public Customer(int id, List<Box> boxes) {
         this.id = id;
+        this.boxes = boxes;
     }
 
     public void setArrivalTimeInQueue(double time) {
@@ -21,4 +26,13 @@ public class Customer {
     public int getId() {
         return id;
     }
+
+    public Iterable<Box> getBoxes() {
+        return boxes;
+    }
+
+    public int getBoxesCount() {
+        return boxes.size();
+    }
+
 }

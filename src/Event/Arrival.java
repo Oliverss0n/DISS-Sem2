@@ -17,8 +17,8 @@ public class Arrival extends EventSimulation {
         SimulationCore simCore = (SimulationCore) this.eventCore;
 
         double nextTime = this.getTime() + simCore.getArrivalGen().sample();
-        Arrival nextArrival = new Arrival(nextTime, simCore, new Customer(this.customer.getId()+1));
-        simCore.planEvent(nextArrival);
+        //Arrival nextArrival = new Arrival(nextTime, simCore, new Customer(this.customer.getId()+1));
+        //simCore.planEvent(nextArrival);
 
         if (simCore.isAvailable()) {
             simCore.setAvailable(false);

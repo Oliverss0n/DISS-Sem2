@@ -3,6 +3,7 @@ package Core;
 import Event.*;
 import Distributions.*;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.PriorityQueue;
 
@@ -15,7 +16,7 @@ public abstract class EventCore extends MonteCarloCore {
     //na form1 zavolam refreshgui, kde zavola nad delegatmi refresh (nie v tejto triede)
 
     //delegati
-    private List<ISimDelegate> delegates;
+    protected List<ISimDelegate> delegates = new ArrayList<>();
 
     protected PriorityQueue<Event> events;
     protected double currentTime;
@@ -88,6 +89,12 @@ public abstract class EventCore extends MonteCarloCore {
     public void registerDelegate(ISimDelegate delegate)
     {
         delegates.add(delegate);
+    }
+
+    public void notifyDelegates() {
+        for (ISimDelegate delegate : delegates) {
+            delegate.refresh(this);
+        }
     }
 
 

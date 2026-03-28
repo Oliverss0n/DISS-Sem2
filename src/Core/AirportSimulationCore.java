@@ -1,6 +1,7 @@
 package Core;
 
 public class AirportSimulationCore extends EventCore{
+
     public AirportSimulationCore(double max) {
         super(max);
     }
@@ -23,5 +24,10 @@ public class AirportSimulationCore extends EventCore{
     @Override
     protected void afterSimulation() {
 
+    }
+
+
+    public int getQueueSize() {
+        return 0;
     }
 }
