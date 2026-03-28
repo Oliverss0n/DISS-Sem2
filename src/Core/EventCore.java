@@ -7,14 +7,23 @@ import java.util.PriorityQueue;
 
 public abstract class EventCore extends MonteCarloCore {
 
+    //interface s refreshom (obs)
+    //zoznam delegatov
+    //metoda zaregistruj delegatov
+
+    //na form1 zavolam refreshgui, kde zavola nad delegatmi refresh (nie v tejto triede)
+
     protected PriorityQueue<Event> events;
     protected double currentTime;
     private double maxTime;
+
+    private boolean isPaused;
 
 
     public EventCore(double max) {
         this.maxTime = max;
         this.events = new PriorityQueue<>();
+        this.isPaused = false;
     }
 
     public void planEvent(Event event) {
@@ -35,8 +44,17 @@ public abstract class EventCore extends MonteCarloCore {
 
     @Override
     protected void doReplication() {
+        //pri predcasnom ukonceni - potrebujem si poznacit stav simulacie, ze ta replikacia nedobehla cela
+        // vysledky robim len z dokoncenych replikacii
 
         while(this.running && !events.isEmpty()) {
+            while(isPaused) { //cez getter/setter nastavovat na gui
+                try {
+                    Thread.sleep(100); //takto
+                } catch (InterruptedException e) {
+                    e.printStackTrace();
+                }
+            }
             Event current = events.poll();
             currentTime = current.getTime();
 
@@ -47,6 +65,14 @@ public abstract class EventCore extends MonteCarloCore {
             current.execute();
         }
 
+    }
+
+    public boolean isPaused() {
+        return isPaused;
+    }
+
+    public void setPaused(boolean paused) {
+        isPaused = paused;
     }
 
     public double getCurrentTime() {
