@@ -45,7 +45,6 @@ public class ArrivalAP extends EventSimulation {
             GiveBox givebox = new GiveBox(this.getTime(), simCore, this.customer);
             simCore.planEvent(givebox);
         } else {
-
             simCore.addCustomerToInitQueue(this.customer);
         }
 

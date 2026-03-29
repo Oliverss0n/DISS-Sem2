@@ -28,7 +28,7 @@ public class Customer {
 
     // --- ZAPÚZDRENÉ MANIPULÁCIE S BOXAMI ---
 
-    public Box takeNextBox() {
+    public Box giveNextBox() {
         if (this.boxes.isEmpty()) {
             return null;
         }

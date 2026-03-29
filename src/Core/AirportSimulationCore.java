@@ -5,6 +5,7 @@ import Distributions.ContinuousUniformDist;
 import Distributions.DiscreteEmpiricDist;
 import Distributions.ExponentialDist;
 import Distributions.TriangularDist;
+import Event.Box;
 import Event.Customer;
 
 import java.util.LinkedList;
@@ -24,17 +25,25 @@ public class AirportSimulationCore extends EventCore{
 
     protected boolean isGiveBox1Available;
     protected boolean isGiveBox2Available;
+    protected boolean isMetalCheck1Available;
+    protected boolean isMetalCheck2Available;
+
+    protected boolean isBoxCheck1Available;
+    protected boolean isBoxCheck2Available;
+
 
 
     //queues
     private LinkedList<Customer> queue1;
     private LinkedList<Customer> queue2;
 
-    private LinkedList<Customer> xrayQueue1;
-    private LinkedList<Customer> xrayQueue2;
+    private LinkedList<Box> xrayQueue1;
+    private LinkedList<Box> xrayQueue2;
 
-    private LinkedList<Customer> boxQueue1;
-    private LinkedList<Customer> boxQueue2;
+    private LinkedList<Customer> metalicQueue1;
+    private LinkedList<Customer> metalicQueue2;
+
+
 
 
     public AirportSimulationCore(double max) {
@@ -59,14 +68,18 @@ public class AirportSimulationCore extends EventCore{
 
         this.isGiveBox1Available = true;
         this.isGiveBox2Available = true;
+        isMetalCheck1Available = true;
+        isMetalCheck2Available = true;
+        isBoxCheck1Available = true;
+        isBoxCheck2Available = true;
 
         this.customers = new LinkedList<>();
         this.queue1 = new LinkedList<>();
         this.queue2 = new LinkedList<>();
         this.xrayQueue1 = new LinkedList<>();
         this.xrayQueue2 = new LinkedList<>();
-        this.boxQueue1 = new LinkedList<>();
-        this.boxQueue2 = new LinkedList<>();
+        this.metalicQueue1 = new LinkedList<>();
+        this.metalicQueue2 = new LinkedList<>();
 
     }
 
@@ -77,12 +90,16 @@ public class AirportSimulationCore extends EventCore{
 
         this.isGiveBox1Available = true;
         this.isGiveBox2Available = true;
+        isBoxCheck1Available = true;
+        isBoxCheck2Available = true;
+        isMetalCheck1Available= true;
+        isMetalCheck2Available = true;
         this.queue1.clear();
         this.queue2.clear();
         this.xrayQueue1.clear();
         this.xrayQueue2.clear();
-        this.boxQueue1.clear();
-        this.boxQueue2.clear();
+        this.metalicQueue1.clear();
+        this.metalicQueue2.clear();
         if (this.customers != null) {
             this.customers.clear();
         }
@@ -157,6 +174,10 @@ public class AirportSimulationCore extends EventCore{
         return queue2;
     }
 
+    public Customer popFromInitQueue(Customer c) {
+        LinkedList<Customer> queue = (c.getAssignedLine() == 1) ? queue1 : queue2;
+        return queue.poll(); // vráti null ak je prázdna
+    }
 
     public void addCustomerToInitQueue(Customer customer) {
         int queueNum = customer.getAssignedLine();
@@ -170,15 +191,27 @@ public class AirportSimulationCore extends EventCore{
         }
     }
 
-    public void addToBoxQueue(Customer customer) {
+    public void addCustomerToMETALICQueue(Customer customer) {
         int queueNum = customer.getAssignedLine();
 
         if (queueNum == 1) {
-            queue1.add(customer);
+            metalicQueue1.add(customer);
         } else if (queueNum == 2) {
-            queue2.add(customer);
+            metalicQueue2.add(customer);
         } else {
             throw new IllegalStateException("Zákazník ID " + customer.getId() + " nemá priradenú linku!");
+        }
+    }
+
+
+    //mozno namiesto customer dat box
+    public void addToBoxQueue(Customer customer, Box box) {
+        int queueNum = customer.getAssignedLine();
+
+        if (queueNum == 1) {
+            xrayQueue1.add(box);
+        } else if (queueNum == 2) {
+            xrayQueue2.add(box);
         }
     }
 
@@ -197,13 +230,32 @@ public class AirportSimulationCore extends EventCore{
     }
 
 
-    public LinkedList<Customer> getBoxQueueByCustomer(Customer c) {
-        return (c.getAssignedLine() == 1) ? boxQueue1 : boxQueue2;
+    public LinkedList<Box> getBoxQueueByCustomer(Customer c) {
+        return (c.getAssignedLine() == 1) ? xrayQueue1 : xrayQueue2;
     }
 
 
     public boolean isBoxQueueFull(Customer c) {
         return getBoxQueueByCustomer(c).size() >= 4;
+    }
+
+    public boolean isMetalicAvailable(Customer c) {
+        return (c.getAssignedLine() == 1) ? isMetalCheck1Available : isMetalCheck2Available;
+    }
+
+    public void setMetalicAvailable(Customer c, boolean available) {
+        if (c.getAssignedLine() == 1) isMetalCheck1Available = available;
+        else isMetalCheck2Available = available;
+    }
+
+
+    public boolean isBoxCheckAvailable(Customer c) {
+        return (c.getAssignedLine() == 1) ? isBoxCheck1Available : isBoxCheck2Available;
+    }
+
+    public void setBoxCheckAvailable(Customer c, boolean available) {
+        if (c.getAssignedLine() == 1) isBoxCheck1Available = available;
+        else isBoxCheck2Available = available;
     }
 
 }
