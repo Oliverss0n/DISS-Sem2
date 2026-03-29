@@ -11,7 +11,6 @@ public class GiveBox extends EventSimulation {
         super(time, eventcore, customer);
     }
 
-
     @Override
     public void execute() {
         AirportSimulationCore simCore = (AirportSimulationCore) eventCore;
@@ -20,8 +19,10 @@ public class GiveBox extends EventSimulation {
             if (simCore.isMetalicAvailable(this.customer)) {
                 simCore.setMetalicAvailable(this.customer, false);
                 simCore.planEvent(new StartMetalCheck(this.getTime(), simCore, this.customer));
+                simCore.log("Zákazník #" + customer.getId() + " nemá prepravky → metalcheck ihneď");
             } else {
                 simCore.addCustomerToMETALICQueue(this.customer);
+                simCore.log("Zákazník #" + customer.getId() + " nemá prepravky → čaká na metalcheck");
             }
             uvolniGiveBox(simCore);
             return;
@@ -29,15 +30,17 @@ public class GiveBox extends EventSimulation {
 
         while (this.customer.hasBoxes()) {
             if (simCore.isBoxQueueFull(this.customer)) {
+                simCore.log("Zákazník #" + customer.getId() + " xray fronta plná → čaká");
                 break;
             }
             if (simCore.isBoxCheckAvailable(this.customer)) {
-                // StartXray si vezme box sám cez giveNextBox()
                 simCore.setBoxCheckAvailable(this.customer, false);
                 simCore.planEvent(new StartXray(this.getTime(), simCore, this.customer));
+                simCore.log("Zákazník #" + customer.getId() + " prepravka → xray ihneď");
             } else {
-                Box box = this.customer.giveNextBox(); // vyber až tu
+                Box box = this.customer.giveNextBox();
                 simCore.addToBoxQueue(this.customer, box);
+                simCore.log("Zákazník #" + customer.getId() + " prepravka → čaká v xray fronte");
             }
         }
 
@@ -45,8 +48,10 @@ public class GiveBox extends EventSimulation {
             if (simCore.isMetalicAvailable(this.customer)) {
                 simCore.setMetalicAvailable(this.customer, false);
                 simCore.planEvent(new StartMetalCheck(this.getTime(), simCore, this.customer));
+                simCore.log("Zákazník #" + customer.getId() + " všetky prepravky odovzdané → metalcheck ihneď");
             } else {
                 simCore.addCustomerToMETALICQueue(this.customer);
+                simCore.log("Zákazník #" + customer.getId() + " všetky prepravky odovzdané → čaká na metalcheck");
             }
             uvolniGiveBox(simCore);
         }
@@ -58,6 +63,7 @@ public class GiveBox extends EventSimulation {
         if (next != null) {
             simCore.setGiveBoxAvailable(next, false);
             simCore.planEvent(new GiveBox(this.getTime(), simCore, next));
+            simCore.log("GiveBox linka " + customer.getAssignedLine() + " → zákazník #" + next.getId() + " nastupuje");
         }
     }
 }

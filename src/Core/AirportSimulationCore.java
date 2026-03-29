@@ -8,7 +8,9 @@ import Distributions.TriangularDist;
 import Event.Box;
 import Event.Customer;
 
+import java.util.ArrayList;
 import java.util.LinkedList;
+import java.util.List;
 import java.util.Random;
 
 public class AirportSimulationCore extends EventCore{
@@ -288,13 +290,21 @@ public class AirportSimulationCore extends EventCore{
     public LinkedList<Customer> getMetalicQueue1() { return metalicQueue1; }
     public LinkedList<Customer> getMetalicQueue2() { return metalicQueue2; }
 
-    private String lastLog = "";
 
     public void log(String message) {
-        this.lastLog = String.format("[%8.2f] %s", currentTime, message);
-        notifyDelegates();
+        logQueue.add(String.format("[%8.2f] %s", currentTime, message));
     }
 
-    public String getLastLog() { return lastLog; }
+
+    // v AirportSimulationCore:
+    private final LinkedList<String> logQueue = new LinkedList<>();
+
+
+
+    public List<String> drainLogs() {
+        List<String> logs = new ArrayList<>(logQueue);
+        logQueue.clear();
+        return logs;
+    }
 
 }
