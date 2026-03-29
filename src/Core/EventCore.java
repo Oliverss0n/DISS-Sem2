@@ -97,5 +97,16 @@ public abstract class EventCore extends MonteCarloCore {
         }
     }
 
+    // v EventCore — pridaj:
+    public void log(String message) {
+        this.lastLog = String.format("[%8.2f] %s", currentTime, message);
+        notifyDelegates(); // GUI si sám vytiahne log cez getLastLog()
+    }
+
+    // alebo jednoduchšie — pridaj do AirportSimulationCore:
+    private String lastLog = "";
+
+
+    public String getLastLog() { return lastLog; }
 
 }

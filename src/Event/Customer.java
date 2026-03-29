@@ -81,4 +81,7 @@ public class Customer {
     public int getTotalBoxesAtStart() {
         return totalBoxesAtStart;
     }
+    @Override
+    public String toString() { return String.valueOf(id); }
+
 }

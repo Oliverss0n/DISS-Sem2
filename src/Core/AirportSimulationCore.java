@@ -43,6 +43,8 @@ public class AirportSimulationCore extends EventCore{
     private LinkedList<Customer> metalicQueue1;
     private LinkedList<Customer> metalicQueue2;
 
+    private int completedReplications = 0;
+
 
 
 
@@ -57,8 +59,11 @@ public class AirportSimulationCore extends EventCore{
         this.personalCheckGen = new TriangularDist(10, 120, 35, genSeed);
 
         double[] probabilities = {0.15, 0.68, 0.17};
-        int[] values = {0, 1, 2};
-        this.boxCountGen = new DiscreteEmpiricDist(probabilities,values,values, genSeed);
+        /*int[] values = {0, 1, 2};
+        this.boxCountGen = new DiscreteEmpiricDist(probabilities,values,values, genSeed);*/
+        int[] mins  = {0, 1, 2};
+        int[] maxes = {1, 2, 3}; // nextInt(0,1)=0, nextInt(1,2)=1, nextInt(2,3)=2
+        this.boxCountGen = new DiscreteEmpiricDist(probabilities, maxes, mins, genSeed);
 
         this.metalGen= new ContinuousUniformDist(6,27, genSeed);
         this.xrayGen = new ContinuousUniformDist(9, 46, genSeed);
@@ -111,6 +116,8 @@ public class AirportSimulationCore extends EventCore{
 
     @Override
     protected void afterReplication() {
+        completedReplications++;
+        notifyDelegates();
 
     }
 
@@ -257,5 +264,37 @@ public class AirportSimulationCore extends EventCore{
         if (c.getAssignedLine() == 1) isBoxCheck1Available = available;
         else isBoxCheck2Available = available;
     }
+/*  GETTERY!!!
+ */
+
+
+    public int getQueue1Size() { return queue1.size(); }
+    public int getQueue2Size() { return queue2.size(); }
+    public int getXrayQueue1Size() { return xrayQueue1.size(); }
+    public int getXrayQueue2Size() { return xrayQueue2.size(); }
+    public int getMetalicQueue1Size() { return metalicQueue1.size(); }
+    public int getMetalicQueue2Size() { return metalicQueue2.size(); }
+    public boolean isGiveBox1Available() { return isGiveBox1Available; }
+    public boolean isGiveBox2Available() { return isGiveBox2Available; }
+    public boolean isMetalCheck1Available() { return isMetalCheck1Available; }
+    public boolean isMetalCheck2Available() { return isMetalCheck2Available; }
+    public boolean isBoxCheck1Available() { return isBoxCheck1Available; }
+    public boolean isBoxCheck2Available() { return isBoxCheck2Available; }
+    public int getCompletedReplications() { return completedReplications; }
+    public double getAvgWaitTime() { return 0.0; }
+    public double getAvgQueueLen() { return 0.0; }
+
+    // gettery pre metalic fronty (zoznamy, nie len veľkosť):
+    public LinkedList<Customer> getMetalicQueue1() { return metalicQueue1; }
+    public LinkedList<Customer> getMetalicQueue2() { return metalicQueue2; }
+
+    private String lastLog = "";
+
+    public void log(String message) {
+        this.lastLog = String.format("[%8.2f] %s", currentTime, message);
+        notifyDelegates();
+    }
+
+    public String getLastLog() { return lastLog; }
 
 }

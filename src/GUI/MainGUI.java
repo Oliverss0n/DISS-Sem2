@@ -6,29 +6,49 @@ import Core.ISimDelegate;
 import Event.EventSleep;
 
 import javax.swing.*;
+import javax.swing.border.TitledBorder;
 import java.awt.*;
+import java.util.LinkedList;
 
 public class MainGUI extends JFrame implements ISimDelegate {
 
     private AirportSimulationCore core;
     private EventSleep sleepEvent;
 
-    // --- Režim 1 (rýchle replikácie) ---
-    private JLabel lblReplications;
-    private JLabel lblAvgWait;
-    private JLabel lblAvgQueueLen;
-
-    // --- Režim 2 (vizuálny beh) ---
-    private JLabel lblSimTime;
-    private JLabel lblQueueSize;
+    // --- Ovládanie ---
     private JSlider speedSlider;
     private JButton btnPause;
-
-    // --- Spoločné ---
     private JButton btnStart;
     private JButton btnStop;
     private JRadioButton rbFastMode;
     private JRadioButton rbVisualMode;
+
+    // --- Linka 1 ---
+    private JProgressBar pbInitQueue1;
+    private JProgressBar pbXrayQueue1;
+    private JProgressBar pbMetalicQueue1;
+    private JLabel lblGiveBox1;
+    private JLabel lblMetalic1;
+    private JLabel lblBoxCheck1;
+    private JTextArea taQueue1Customers;
+    private JTextArea taXrayQueue1;
+    private JTextArea taMetalicQueue1;
+
+    // --- Linka 2 ---
+    private JProgressBar pbInitQueue2;
+    private JProgressBar pbXrayQueue2;
+    private JProgressBar pbMetalicQueue2;
+    private JLabel lblGiveBox2;
+    private JLabel lblMetalic2;
+    private JLabel lblBoxCheck2;
+    private JTextArea taQueue2Customers;
+    private JTextArea taXrayQueue2;
+    private JTextArea taMetalicQueue2;
+
+    // --- Spoločné ---
+    private JLabel lblSimTime;
+    private JLabel lblReplications;
+    private JTextArea taLog;
 
     public MainGUI() {
         this.core = new AirportSimulationCore(1000);
@@ -36,15 +56,17 @@ public class MainGUI extends JFrame implements ISimDelegate {
 
         setTitle("Airport Simulation");
         setDefaultCloseOperation(EXIT_ON_CLOSE);
-        setSize(600, 400);
-        setLayout(new BorderLayout());
+        setSize(1000, 700);
+        setLayout(new BorderLayout(5, 5));
 
         add(buildControlPanel(), BorderLayout.NORTH);
-        add(buildStatsPanel(), BorderLayout.CENTER);
+        add(buildMainPanel(), BorderLayout.CENTER);
+        add(buildLogPanel(), BorderLayout.SOUTH);
 
         setVisible(true);
     }
 
+    // ===================== CONTROL PANEL =====================
     private JPanel buildControlPanel() {
         JPanel panel = new JPanel(new FlowLayout(FlowLayout.LEFT));
 
@@ -62,19 +84,19 @@ public class MainGUI extends JFrame implements ISimDelegate {
 
         speedSlider = new JSlider(1, 499, 100);
         speedSlider.setVisible(false);
-        JLabel lblSpeed = new JLabel("Rýchlosť:");
+        speedSlider.setPreferredSize(new Dimension(150, 25));
+
+        lblSimTime = new JLabel("Čas: 0.00");
+        lblReplications = new JLabel("Replikácie: 0");
 
         btnStart.addActionListener(e -> onStart());
         btnStop.addActionListener(e -> onStop());
         btnPause.addActionListener(e -> onPause());
-
         rbVisualMode.addActionListener(e -> speedSlider.setVisible(true));
         rbFastMode.addActionListener(e -> speedSlider.setVisible(false));
-
         speedSlider.addChangeListener(e -> {
-            if (sleepEvent != null) {
-                sleepEvent.setSleepTime(500 - speedSlider.getValue()); // vyššia hodnota = pomalšie
-            }
+            if (sleepEvent != null)
+                sleepEvent.setSleepTime(500 - speedSlider.getValue());
         });
 
         panel.add(rbFastMode);
@@ -82,58 +104,188 @@ public class MainGUI extends JFrame implements ISimDelegate {
         panel.add(btnStart);
         panel.add(btnStop);
         panel.add(btnPause);
-        panel.add(lblSpeed);
+        panel.add(new JLabel("Rýchlosť:"));
         panel.add(speedSlider);
-
-        return panel;
-    }
-
-    private JPanel buildStatsPanel() {
-        JPanel panel = new JPanel(new GridLayout(5, 2, 10, 5));
-        panel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
-
-        panel.add(new JLabel("Simulačný čas:"));
-        lblSimTime = new JLabel("0.00");
+        panel.add(Box.createHorizontalStrut(20));
         panel.add(lblSimTime);
-
-        panel.add(new JLabel("Počet v rade:"));
-        lblQueueSize = new JLabel("0");
-        panel.add(lblQueueSize);
-
-        panel.add(new JLabel("Dokončené replikácie:"));
-        lblReplications = new JLabel("0");
+        panel.add(Box.createHorizontalStrut(10));
         panel.add(lblReplications);
 
-        panel.add(new JLabel("Priem. čakanie:"));
-        lblAvgWait = new JLabel("-");
-        panel.add(lblAvgWait);
+        return panel;
+    }
 
-        panel.add(new JLabel("Priem. počet v rade:"));
-        lblAvgQueueLen = new JLabel("-");
-        panel.add(lblAvgQueueLen);
+    // ===================== MAIN PANEL (linky) =====================
+    private JPanel buildMainPanel() {
+        JPanel panel = new JPanel(new GridLayout(1, 2, 5, 0));
+        panel.add(buildLinkaPanel(1));
+        panel.add(buildLinkaPanel(2));
+        return panel;
+    }
+
+    private JPanel buildLinkaPanel(int linkaNum) {
+        JPanel panel = new JPanel(new BorderLayout(5, 5));
+        panel.setBorder(new TitledBorder("Linka " + linkaNum));
+
+        // --- Stav staníc ---
+        JPanel statusPanel = new JPanel(new GridLayout(3, 2, 5, 3));
+        statusPanel.setBorder(new TitledBorder("Stav staníc"));
+
+        if (linkaNum == 1) {
+            lblGiveBox1 = new JLabel("voľný", SwingConstants.CENTER);
+            lblBoxCheck1 = new JLabel("voľný", SwingConstants.CENTER);
+            lblMetalic1 = new JLabel("voľný", SwingConstants.CENTER);
+            statusPanel.add(new JLabel("GiveBox:")); statusPanel.add(lblGiveBox1);
+            statusPanel.add(new JLabel("XRay:")); statusPanel.add(lblBoxCheck1);
+            statusPanel.add(new JLabel("Metalic:")); statusPanel.add(lblMetalic1);
+        } else {
+            lblGiveBox2 = new JLabel("voľný", SwingConstants.CENTER);
+            lblBoxCheck2 = new JLabel("voľný", SwingConstants.CENTER);
+            lblMetalic2 = new JLabel("voľný", SwingConstants.CENTER);
+            statusPanel.add(new JLabel("GiveBox:")); statusPanel.add(lblGiveBox2);
+            statusPanel.add(new JLabel("XRay:")); statusPanel.add(lblBoxCheck2);
+            statusPanel.add(new JLabel("Metalic:")); statusPanel.add(lblMetalic2);
+        }
+
+        // --- Fronty s progress barmi ---
+        JPanel queuesPanel = new JPanel(new GridLayout(3, 1, 0, 5));
+
+        if (linkaNum == 1) {
+            pbInitQueue1 = new JProgressBar(0, 20);
+            pbInitQueue1.setStringPainted(true);
+            pbXrayQueue1 = new JProgressBar(0, 4);
+            pbXrayQueue1.setStringPainted(true);
+            pbMetalicQueue1 = new JProgressBar(0, 20);
+            pbMetalicQueue1.setStringPainted(true);
+            taQueue1Customers = new JTextArea(3, 10);
+            taXrayQueue1 = new JTextArea(2, 10);
+            taMetalicQueue1 = new JTextArea(3, 10);
+
+            queuesPanel.add(buildQueuePanel("Init fronta", pbInitQueue1, taQueue1Customers));
+            queuesPanel.add(buildQueuePanel("XRay fronta (max 4)", pbXrayQueue1, taXrayQueue1));
+            queuesPanel.add(buildQueuePanel("Metalic fronta", pbMetalicQueue1, taMetalicQueue1));
+        } else {
+            pbInitQueue2 = new JProgressBar(0, 20);
+            pbInitQueue2.setStringPainted(true);
+            pbXrayQueue2 = new JProgressBar(0, 4);
+            pbXrayQueue2.setStringPainted(true);
+            pbMetalicQueue2 = new JProgressBar(0, 20);
+            pbMetalicQueue2.setStringPainted(true);
+            taQueue2Customers = new JTextArea(3, 10);
+            taXrayQueue2 = new JTextArea(2, 10);
+            taMetalicQueue2 = new JTextArea(3, 10);
+
+            queuesPanel.add(buildQueuePanel("Init fronta", pbInitQueue2, taQueue2Customers));
+            queuesPanel.add(buildQueuePanel("XRay fronta (max 4)", pbXrayQueue2, taXrayQueue2));
+            queuesPanel.add(buildQueuePanel("Metalic fronta", pbMetalicQueue2, taMetalicQueue2));
+        }
+
+        panel.add(statusPanel, BorderLayout.NORTH);
+        panel.add(queuesPanel, BorderLayout.CENTER);
+        return panel;
+    }
+
+    private JPanel buildQueuePanel(String title, JProgressBar pb, JTextArea ta) {
+        JPanel panel = new JPanel(new BorderLayout(3, 3));
+        panel.setBorder(new TitledBorder(title));
+        ta.setEditable(false);
+        ta.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 11));
+        panel.add(pb, BorderLayout.NORTH);
+        panel.add(new JScrollPane(ta), BorderLayout.CENTER);
+        return panel;
+    }
+
+    // ===================== LOG PANEL =====================
+    private JPanel buildLogPanel() {
+        JPanel panel = new JPanel(new BorderLayout());
+        panel.setBorder(new TitledBorder("Log udalostí"));
+        panel.setPreferredSize(new Dimension(0, 150));
+
+        taLog = new JTextArea();
+        taLog.setEditable(false);
+        taLog.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 11));
+        panel.add(new JScrollPane(taLog), BorderLayout.CENTER);
+
+        JButton btnClearLog = new JButton("Vymazať log");
+        btnClearLog.addActionListener(e -> taLog.setText(""));
+        panel.add(btnClearLog, BorderLayout.EAST);
 
         return panel;
     }
 
+    // ===================== OBSERVER =====================
     @Override
     public void refresh(EventCore core) {
         AirportSimulationCore sim = (AirportSimulationCore) core;
         SwingUtilities.invokeLater(() -> {
-            lblSimTime.setText(String.format("%.2f", sim.getCurrentTime()));
-            lblQueueSize.setText(String.valueOf(sim.getQueueSize()));
-            // ďalšie fieldy dopĺňaš keď ich pridáš do jadra
+
+            // --- Čas a replikácie ---
+            lblSimTime.setText(String.format("Čas: %.2f", sim.getCurrentTime()));
+            lblReplications.setText("Replikácie: " + sim.getCompletedReplications());
+
+            // --- Stav staníc ---
+            updateStavLabel(lblGiveBox1, sim.isGiveBox1Available());
+            updateStavLabel(lblGiveBox2, sim.isGiveBox2Available());
+            updateStavLabel(lblBoxCheck1, sim.isBoxCheck1Available());
+            updateStavLabel(lblBoxCheck2, sim.isBoxCheck2Available());
+            updateStavLabel(lblMetalic1, sim.isMetalCheck1Available());
+            updateStavLabel(lblMetalic2, sim.isMetalCheck2Available());
+
+            // --- Progress bary ---
+            updateProgressBar(pbInitQueue1, sim.getQueue1Size());
+            updateProgressBar(pbInitQueue2, sim.getQueue2Size());
+            updateProgressBar(pbXrayQueue1, sim.getXrayQueue1Size());
+            updateProgressBar(pbXrayQueue2, sim.getXrayQueue2Size());
+            updateProgressBar(pbMetalicQueue1, sim.getMetalicQueue1Size());
+            updateProgressBar(pbMetalicQueue2, sim.getMetalicQueue2Size());
+
+            // --- Zoznamy zákazníkov ---
+            updateCustomerList(taQueue1Customers, sim.getQueue1());
+            updateCustomerList(taQueue2Customers, sim.getQueue2());
+            updateCustomerList(taMetalicQueue1, sim.getMetalicQueue1());
+            updateCustomerList(taMetalicQueue2, sim.getMetalicQueue2());
+            taXrayQueue1.setText("Prepravky: " + sim.getXrayQueue1Size());
+            taXrayQueue2.setText("Prepravky: " + sim.getXrayQueue2Size());
+
+            // --- Log ---
+            String log = sim.getLastLog();
+            if (log != null && !log.isEmpty()) {
+                taLog.append(log + "\n");
+                taLog.setCaretPosition(taLog.getDocument().getLength());
+            }
         });
     }
 
+    private void updateStavLabel(JLabel lbl, boolean available) {
+        lbl.setText(available ? "voľný" : "obsadený");
+        lbl.setForeground(available ? new Color(0, 150, 0) : Color.RED);
+    }
+
+    private void updateProgressBar(JProgressBar pb, int value) {
+        int max = pb.getMaximum();
+        pb.setValue(Math.min(value, max));
+        pb.setString(value + " / " + max);
+        pb.setForeground(value >= max ? Color.RED : value > max / 2 ? Color.ORANGE : new Color(0, 150, 0));
+    }
+
+    private void updateCustomerList(JTextArea ta, LinkedList<?> queue) {
+        try {
+            Object[] snapshot = queue.toArray(); // ← bezpečnejšie ako iterovanie
+            StringBuilder sb = new StringBuilder();
+            for (Object o : snapshot) sb.append("#").append(o).append(" ");
+            ta.setText(sb.toString());
+        } catch (Exception e) {
+            // ak práve modifikuje simulácia, preskočíme tento refresh
+        }
+    }
+
+    // ===================== AKCIE =====================
     private void onStart() {
         btnStart.setEnabled(false);
         btnStop.setEnabled(true);
-
         boolean visual = rbVisualMode.isSelected();
         btnPause.setEnabled(visual);
 
         if (visual) {
-            // GUI samo naplánuje EventSleep — jadro o tom nevie
             sleepEvent = new EventSleep(0, core, 0.5, new long[]{500 - speedSlider.getValue()});
             core.planEvent(sleepEvent);
         } else {
@@ -154,9 +306,7 @@ public class MainGUI extends JFrame implements ISimDelegate {
         }}.start();
     }
 
-    private void onStop() {
-        core.stop();
-    }
+    private void onStop() { core.stop(); }
 
     private void onPause() {
         boolean paused = core.isPaused();
