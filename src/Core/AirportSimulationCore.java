@@ -7,6 +7,7 @@ import Distributions.ExponentialDist;
 import Distributions.TriangularDist;
 import Event.Box;
 import Event.Customer;
+import Event.EventSleep;
 
 import java.util.ArrayList;
 import java.util.LinkedList;
@@ -17,7 +18,7 @@ public class AirportSimulationCore extends EventCore{
 
     private Random genSeed;
     private ExponentialDist arrivalGen;
-    private TriangularDist personalCheckGen;
+    private TriangularDist personalCheckTimeGen;
     protected LinkedList<Customer> customers;
     private DiscreteEmpiricDist boxCountGen;
     private ContinuousUniformDist xrayGen;
@@ -34,6 +35,9 @@ public class AirportSimulationCore extends EventCore{
     protected boolean isBoxCheck2Available;
 
 
+    private Customer waitingOnGiveBox1 = null;
+    private Customer waitingOnGiveBox2 = null;
+
 
     //queues
     private LinkedList<Customer> queue1;
@@ -47,6 +51,10 @@ public class AirportSimulationCore extends EventCore{
 
     private int completedReplications = 0;
 
+    private LinkedList<Box> outputQueue1 = new LinkedList<>();
+    private LinkedList<Box> outputQueue2 = new LinkedList<>();
+    private int maxOutputQueueSize = 5;
+
 
 
 
@@ -58,7 +66,7 @@ public class AirportSimulationCore extends EventCore{
     protected void beforeSimulation() {
         this.genSeed = new Random();
         this.arrivalGen = new ExponentialDist(50, genSeed);
-        this.personalCheckGen = new TriangularDist(10, 120, 35, genSeed);
+        this.personalCheckTimeGen = new TriangularDist(10, 120, 35, genSeed);
 
         double[] probabilities = {0.15, 0.68, 0.17};
         /*int[] values = {0, 1, 2};
@@ -87,6 +95,8 @@ public class AirportSimulationCore extends EventCore{
         this.xrayQueue2 = new LinkedList<>();
         this.metalicQueue1 = new LinkedList<>();
         this.metalicQueue2 = new LinkedList<>();
+        this.outputQueue1 = new LinkedList<>();
+        this.outputQueue2 = new LinkedList<>();
 
     }
 
@@ -94,6 +104,7 @@ public class AirportSimulationCore extends EventCore{
     protected void beforeReplication() {
         this.currentTime = 0;
         this.events.clear();
+        logQueue.clear();
 
         this.isGiveBox1Available = true;
         this.isGiveBox2Available = true;
@@ -107,6 +118,8 @@ public class AirportSimulationCore extends EventCore{
         this.xrayQueue2.clear();
         this.metalicQueue1.clear();
         this.metalicQueue2.clear();
+        this.outputQueue1.clear();
+        this.outputQueue2.clear();
         if (this.customers != null) {
             this.customers.clear();
         }
@@ -114,12 +127,16 @@ public class AirportSimulationCore extends EventCore{
         Customer firstCustomer = new Customer(0, this.boxCountGen.sample());
         this.planEvent(new ArrivalAP(0, this, firstCustomer));
 
+        if (sleepEvent != null) {
+            planEvent(sleepEvent);
+        }
+
     }
 
     @Override
     protected void afterReplication() {
         completedReplications++;
-        notifyDelegates();
+        //notifyDelegates();
 
     }
 
@@ -143,8 +160,8 @@ public class AirportSimulationCore extends EventCore{
         return genSeed;
     }
 
-    public TriangularDist getPersonalCheckGen() {
-        return personalCheckGen;
+    public TriangularDist getPersonalCheckTimeGen() {
+        return personalCheckTimeGen;
     }
 
     public Iterable<Customer> getCustomers() {
@@ -186,6 +203,10 @@ public class AirportSimulationCore extends EventCore{
     public Customer popFromInitQueue(Customer c) {
         LinkedList<Customer> queue = (c.getAssignedLine() == 1) ? queue1 : queue2;
         return queue.poll(); // vráti null ak je prázdna
+    }
+    public Customer popFromMetalicQueue(Customer c) {
+        LinkedList<Customer> queue = (c.getAssignedLine() == 1) ? metalicQueue1 : metalicQueue2;
+        return queue.poll();
     }
 
     public void addCustomerToInitQueue(Customer customer) {
@@ -306,5 +327,46 @@ public class AirportSimulationCore extends EventCore{
         logQueue.clear();
         return logs;
     }
+
+
+    private EventSleep sleepEvent = null;
+
+    public void setSleepEvent(EventSleep sleepEvent) {
+        this.sleepEvent = sleepEvent;
+    }
+
+    public Customer getWaitingOnGiveBox(int line) {
+        return line == 1 ? waitingOnGiveBox1 : waitingOnGiveBox2;
+    }
+
+    public void setWaitingOnGiveBox(Customer c) {
+        if (c.getAssignedLine() == 1) waitingOnGiveBox1 = c;
+        else waitingOnGiveBox2 = c;
+    }
+
+    public void clearWaitingOnGiveBox(int line) {
+        if (line == 1) waitingOnGiveBox1 = null;
+        else waitingOnGiveBox2 = null;
+    }
+
+
+    public boolean isOutputQueueFull(Customer c) {
+        return getOutputQueueByCustomer(c).size() >= maxOutputQueueSize;
+    }
+
+    public void addToOutputQueue(Customer c, Box box) {
+        getOutputQueueByCustomer(c).add(box);
+    }
+
+    public Box popFromOutputQueue(Customer c) {
+        return getOutputQueueByCustomer(c).poll();
+    }
+
+    public LinkedList<Box> getOutputQueueByCustomer(Customer c) {
+        return c.getAssignedLine() == 1 ? outputQueue1 : outputQueue2;
+    }
+
+    public int getOutputQueue1Size() { return outputQueue1.size(); }
+    public int getOutputQueue2Size() { return outputQueue2.size(); }
 
 }

@@ -14,6 +14,8 @@ import java.util.List;
 
 public class MainGUI extends JFrame implements ISimDelegate {
 
+    //CTRL + W
+
     private AirportSimulationCore core;
     private EventSleep sleepEvent;
 
@@ -61,7 +63,7 @@ public class MainGUI extends JFrame implements ISimDelegate {
     private JTextArea taLog;
 
     public MainGUI() {
-        this.core = new AirportSimulationCore(1000);
+        this.core = new AirportSimulationCore(10000);
         core.registerDelegate(this);
 
         setTitle("Airport Simulation");
@@ -333,14 +335,16 @@ public class MainGUI extends JFrame implements ISimDelegate {
 
         if (visual) {
             sleepEvent = new EventSleep(0, core, 0.5, new long[]{500 - speedSlider.getValue()});
-            core.planEvent(sleepEvent);
+            core.setSleepEvent(sleepEvent);
         } else {
+            core.setSleepEvent(null);
             sleepEvent = null;
         }
 
         new Thread(() -> {
             core.runSimulation(visual ? 1 : 100000);
             SwingUtilities.invokeLater(() -> {
+                refresh(core);
                 btnStart.setEnabled(true);
                 btnStop.setEnabled(false);
                 btnPause.setEnabled(false);
@@ -348,7 +352,7 @@ public class MainGUI extends JFrame implements ISimDelegate {
             });
         }) {{
             setDaemon(true);
-            setPriority(Thread.MAX_PRIORITY);
+            setPriority(Thread.NORM_PRIORITY); // ← zmeň MAX na NORM
         }}.start();
     }
 

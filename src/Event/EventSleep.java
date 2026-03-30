@@ -15,20 +15,18 @@ public class EventSleep extends Event {
         this.sleepTime = sleepTime; // ← všetky inštancie ukazujú na to isté pole
     }
 
+    // EventSleep.execute():
     @Override
     public void execute() {
-        this.eventCore.notifyDelegates();
-
         try {
-            Thread.sleep(sleepTime[0]); // ← čítaš aktuálnu hodnotu
+            Thread.sleep(sleepTime[0]);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         }
-
-        EventSleep next = new EventSleep(
-                this.getTime() + simStep, this.eventCore, this.simStep, this.sleepTime // ← to isté pole
-        );
-        this.eventCore.planEvent(next);
+        this.eventCore.notifyDelegates(); // refresh PO sleep, nie pred
+        eventCore.planEvent(new EventSleep(
+                this.getTime() + simStep, eventCore, simStep, sleepTime
+        ));
     }
 
     public void setSleepTime(long ms) {

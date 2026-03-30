@@ -30,12 +30,14 @@ public class GiveBox extends EventSimulation {
 
         while (this.customer.hasBoxes()) {
             if (simCore.isBoxQueueFull(this.customer)) {
+                simCore.setWaitingOnGiveBox(this.customer);
                 simCore.log("Zákazník #" + customer.getId() + " xray fronta plná → čaká");
                 break;
             }
             if (simCore.isBoxCheckAvailable(this.customer)) {
                 simCore.setBoxCheckAvailable(this.customer, false);
-                simCore.planEvent(new StartXray(this.getTime(), simCore, this.customer));
+                Box box = this.customer.giveNextBox(); // ← vyber tu
+                simCore.planEvent(new StartXray(this.getTime(), simCore, this.customer, box));
                 simCore.log("Zákazník #" + customer.getId() + " prepravka → xray ihneď");
             } else {
                 Box box = this.customer.giveNextBox();
