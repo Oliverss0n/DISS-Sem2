@@ -34,6 +34,9 @@ public class AirportSimulationCore extends EventCore{
     protected boolean isBoxCheck1Available;
     protected boolean isBoxCheck2Available;
 
+    protected boolean isTakeUpBox1Available;
+    protected boolean isTakeUpBox2Available;
+
 
     private Customer waitingOnGiveBox1 = null;
     private Customer waitingOnGiveBox2 = null;
@@ -53,8 +56,14 @@ public class AirportSimulationCore extends EventCore{
 
     private LinkedList<Box> outputQueue1 = new LinkedList<>();
     private LinkedList<Box> outputQueue2 = new LinkedList<>();
+
+    private LinkedList<Customer> outputCustomerQueue1;
+    private LinkedList<Customer> outputCustomerQueue2;
+
     private int maxOutputQueueSize = 5;
 
+    private Customer waitingForBox1 = null;
+    private Customer waitingForBox2 = null;
 
 
 
@@ -87,6 +96,8 @@ public class AirportSimulationCore extends EventCore{
         isMetalCheck2Available = true;
         isBoxCheck1Available = true;
         isBoxCheck2Available = true;
+        this.isTakeUpBox1Available = true;
+        this.isTakeUpBox2Available = true;
 
         this.customers = new LinkedList<>();
         this.queue1 = new LinkedList<>();
@@ -97,6 +108,8 @@ public class AirportSimulationCore extends EventCore{
         this.metalicQueue2 = new LinkedList<>();
         this.outputQueue1 = new LinkedList<>();
         this.outputQueue2 = new LinkedList<>();
+        this.outputCustomerQueue1 = new LinkedList<>();
+        this.outputCustomerQueue2 = new LinkedList<>();
 
     }
 
@@ -123,6 +136,8 @@ public class AirportSimulationCore extends EventCore{
         if (this.customers != null) {
             this.customers.clear();
         }
+        this.waitingForBox1 = null;
+        this.waitingForBox2 = null;
 
         Customer firstCustomer = new Customer(0, this.boxCountGen.sample());
         this.planEvent(new ArrivalAP(0, this, firstCustomer));
@@ -366,7 +381,69 @@ public class AirportSimulationCore extends EventCore{
         return c.getAssignedLine() == 1 ? outputQueue1 : outputQueue2;
     }
 
-    public int getOutputQueue1Size() { return outputQueue1.size(); }
-    public int getOutputQueue2Size() { return outputQueue2.size(); }
+    public int getOutputQueue1Size() {
+        return outputQueue1.size();
+    }
+    public int getOutputQueue2Size() {
+        return outputQueue2.size();
+    }
+
+    public boolean isTakeUpBoxAvailable(Customer c) {
+        return (c.getAssignedLine() == 1) ? isTakeUpBox1Available : isTakeUpBox2Available;
+    }
+
+    public void setTakeUpBoxAvailable(Customer c, boolean available) {
+        if (c.getAssignedLine() == 1) {
+            isTakeUpBox1Available = available;
+        } else {
+            isTakeUpBox2Available = available;
+        }
+    }
+
+    // Pridanie zákazníka, ktorý práve prešiel detektorom
+    public void addCustomerToOutputQueue(Customer c) {
+        if (c.getAssignedLine() == 1) outputCustomerQueue1.add(c);
+        else outputCustomerQueue2.add(c);
+    }
+
+    // Získanie prvého zákazníka, ktorý čaká na svoje veci
+    public Customer getFirstWaitingAtOutput(int line) {
+        LinkedList<Customer> q = (line == 1) ? outputCustomerQueue1 : outputCustomerQueue2;
+        return q.peek(); // peek() vráti prvého, ale neodstráni ho (ešte nemá veci!)
+    }
+
+    // Odstránenie zákazníka z fronty (keď si zobral posledný box a odchádza)
+    public void removeCustomerFromOutputQueue(Customer c) {
+        if (c.getAssignedLine() == 1) outputCustomerQueue1.remove(c);
+        else outputCustomerQueue2.remove(c);
+    }
+
+    // Gettery pre GUI (aby si vedel, koľko ľudí tam stojí)
+    public int getOutputCustomerQueue1() {
+        return outputCustomerQueue1.size();
+    }
+    public int getOutputCustomerQueue2() {
+        return outputCustomerQueue2.size();
+    }
+    public LinkedList<Customer> getOutputQueue1() {
+        return outputCustomerQueue1;
+    }
+    public LinkedList<Customer> getOutputQueue2() {
+        return outputCustomerQueue2;
+    }
+
+    public void setCustomerWaitingForBox(Customer c) {
+        if (c.getAssignedLine() == 1) waitingForBox1 = c;
+        else waitingForBox2 = c;
+    }
+
+    public Customer getCustomerWaitingForBox(int line) {
+        return line == 1 ? waitingForBox1 : waitingForBox2;
+    }
+
+    public void clearCustomerWaitingForBox(int line) {
+        if (line == 1) waitingForBox1 = null;
+        else waitingForBox2 = null;
+    }
 
 }

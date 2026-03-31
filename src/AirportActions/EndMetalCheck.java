@@ -15,39 +15,28 @@ public class EndMetalCheck extends EventSimulation {
         AirportSimulationCore simCore = (AirportSimulationCore) eventCore;
 
         this.customer.setPassedMetalDetector(true);
-        simCore.setMetalicAvailable(this.customer, true);
-
-        if (this.customer.canLeaveAirport()) {
-            simCore.log("Zákazník #" + customer.getId() + " → opustil letisko");
-        }
-
-        Customer next = simCore.popFromMetalicQueue(this.customer);
-        if (next != null) {
-            simCore.setMetalicAvailable(this.customer, false);
-            simCore.planEvent(new StartMetalCheck(this.getTime(), simCore, next));
-            simCore.log("Zákazník #" + next.getId() + " → nastupuje na metalcheck");
-        } else {
-            simCore.setMetalicAvailable(this.customer, true);
-        }
 
         double shouldStartPersonalCheck = simCore.getPersonalCheckBool().nextDouble();
 
-        if(shouldStartPersonalCheck < 0.19) {
+        if (shouldStartPersonalCheck < 0.19) {
             simCore.planEvent(new StartPersonalCheck(this.getTime(), simCore, this.customer));
-            simCore.log("Zákazník #" + customer.getId() + " → nastupuje na osobní prohlídku");
-        }
-        else {
-            if (this.customer.canLeaveAirport()) {
-                simCore.log("Zákazník #" + customer.getId() + " → opustil letisko");
+            simCore.log("Zákazník #" + customer.getId() + " → nastupuje na osobnú prehliadku");
+        } else {
+            Customer next = simCore.popFromMetalicQueue(this.customer);
+            if (next != null) {
+                simCore.planEvent(new StartMetalCheck(this.getTime(), simCore, next));
+                simCore.log("Zákazník #" + next.getId() + " → nastupuje na metalcheck");
             } else {
+                simCore.setMetalicAvailable(this.customer, true);
+            }
 
+            if (simCore.isTakeUpBoxAvailable(this.customer)) {
+                PickUpBoxes pickUpBoxesEvent = new PickUpBoxes(this.getTime(), simCore, this.customer);
+                simCore.planEvent(pickUpBoxesEvent);
+                simCore.setTakeUpBoxAvailable(this.customer, false);
+            } else {
+                simCore.addCustomerToOutputQueue(this.customer);
             }
         }
-
-        if (this.customer.getTotalBoxesAtStart() > 0) {
-            simCore.planEvent(new PickUpBoxes(this.getTime(), simCore, this.customer));
-        }
-
-
     }
 }

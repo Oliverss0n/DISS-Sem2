@@ -17,26 +17,36 @@ public class EndXray extends EventSimulation {
     public void execute() {
         AirportSimulationCore simCore = (AirportSimulationCore) eventCore;
 
-        // box ide na výstupný pás
-        simCore.addToOutputQueue(this.customer, this.box);
-        simCore.log("Zákazník #" + customer.getId() + " prepravka → výstupný pás");
+        simCore.log("Zákazník #" + customer.getId() + " prepravka → xray skončil");
+
+        // ak zákazník už čaká → daj mu prepravku rovno, obíď výstupný pás
+        Customer waitingForBox = simCore.getCustomerWaitingForBox(this.customer.getAssignedLine());
+        if (waitingForBox != null) {
+            simCore.clearCustomerWaitingForBox(this.customer.getAssignedLine());
+            waitingForBox.incrementFinishedBoxes();
+            simCore.log("Zákazník #" + waitingForBox.getId() + " odobral prepravku rovno");
+            simCore.planEvent(new PickUpBoxes(this.getTime(), simCore, waitingForBox));
+        } else {
+            // zákazník ešte nečaká → daj na výstupný pás
+            simCore.addToOutputQueue(this.customer, this.box);
+            simCore.log("Zákazník #" + customer.getId() + " prepravka → výstupný pás");
+        }
 
         // vyber ďalší box z xray fronty — ale len ak výstupný pás nie je plný
-        Box nextBox = simCore.getBoxQueueByCustomer(this.customer).poll();
+        Box nextBox = simCore.getBoxQueueByCustomer(this.customer).poll(); //DOROBIT METODU
         if (nextBox != null) {
             if (!simCore.isOutputQueueFull(this.customer)) {
                 simCore.planEvent(new StartXray(this.getTime(), simCore, this.customer, nextBox));
             } else {
-                // výstupný pás plný → box zostáva na vstupnom páse (vráť ho späť)
                 simCore.getBoxQueueByCustomer(this.customer).addFirst(nextBox);
                 simCore.log("Výstupný pás plný → xray čaká");
             }
         } else {
             simCore.setBoxCheckAvailable(this.customer, true);
-            Customer waiting = simCore.getWaitingOnGiveBox(this.customer.getAssignedLine());
-            if (waiting != null) {
+            Customer waitingGiveBox = simCore.getWaitingOnGiveBox(this.customer.getAssignedLine());
+            if (waitingGiveBox != null) {
                 simCore.clearWaitingOnGiveBox(this.customer.getAssignedLine());
-                simCore.planEvent(new GiveBox(this.getTime(), simCore, waiting));
+                simCore.planEvent(new GiveBox(this.getTime(), simCore, waitingGiveBox));
             }
         }
     }

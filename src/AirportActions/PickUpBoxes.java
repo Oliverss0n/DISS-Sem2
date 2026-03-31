@@ -33,6 +33,7 @@ public class PickUpBoxes extends EventSimulation {
         if (this.customer.getFinishedBoxesCount() < this.customer.getTotalBoxesAtStart()) {
             simCore.planEvent(new PickUpBoxes(this.getTime(), simCore, this.customer));
         } else if (this.customer.canLeaveAirport()) {
+            simCore.setTakeUpBoxAvailable(this.customer, true);
             simCore.log("Zákazník #" + customer.getId() + " → opustil letisko");
         }
     }
