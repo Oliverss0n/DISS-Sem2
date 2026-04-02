@@ -22,7 +22,7 @@ public class Customer {
         this.totalBoxesAtStart = boxesCount;
         this.boxes = new ArrayList<>();
         for (int i = 0; i < boxesCount; i++) {
-            boxes.add(new Box(this.id));
+            boxes.add(new Box(this.id, this));
         }
     }
 
@@ -84,6 +84,13 @@ public class Customer {
 
     public int getFinishedBoxesCount() {
         return finishedBoxesCount;
+    }
+    public int getRemainingBoxes() {
+        return totalBoxesAtStart - finishedBoxesCount;
+    }
+
+    public List<Box> getBoxes() {
+        return boxes;
     }
 
     @Override

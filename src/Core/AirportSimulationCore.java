@@ -74,7 +74,7 @@ public class AirportSimulationCore extends EventCore{
     @Override
     protected void beforeSimulation() {
         this.genSeed = new Random();
-        this.arrivalGen = new ExponentialDist(50, genSeed);
+        this.arrivalGen = new ExponentialDist(10, genSeed);
         this.personalCheckTimeGen = new TriangularDist(10, 120, 35, genSeed);
 
         double[] probabilities = {0.15, 0.68, 0.17};
@@ -82,7 +82,7 @@ public class AirportSimulationCore extends EventCore{
         this.boxCountGen = new DiscreteEmpiricDist(probabilities,values,values, genSeed);*/
         int[] mins  = {0, 1, 2};
         int[] maxes = {1, 2, 3}; // nextInt(0,1)=0, nextInt(1,2)=1, nextInt(2,3)=2
-        this.boxCountGen = new DiscreteEmpiricDist(probabilities, maxes, mins, genSeed);
+        this.boxCountGen = new DiscreteEmpiricDist(probabilities, maxes, mins, genSeed); // JE TOTO DOBRE?
 
         this.metalGen= new ContinuousUniformDist(6,27, genSeed);
         this.xrayGen = new ContinuousUniformDist(9, 46, genSeed);
@@ -118,6 +118,16 @@ public class AirportSimulationCore extends EventCore{
         this.currentTime = 0;
         this.events.clear();
         logQueue.clear();
+
+        this.outputCustomerQueue1.clear();
+        this.outputCustomerQueue2.clear();
+        this.waitingOnGiveBox1 = null;
+        this.waitingOnGiveBox2 = null;
+        this.waitingForBox1 = null;
+        this.waitingForBox2 = null;
+
+        this.isTakeUpBox1Available = true;
+        this.isTakeUpBox2Available = true;
 
         this.isGiveBox1Available = true;
         this.isGiveBox2Available = true;
@@ -365,6 +375,7 @@ public class AirportSimulationCore extends EventCore{
     }
 
 
+
     public boolean isOutputQueueFull(Customer c) {
         return getOutputQueueByCustomer(c).size() >= maxOutputQueueSize;
     }
@@ -444,6 +455,13 @@ public class AirportSimulationCore extends EventCore{
     public void clearCustomerWaitingForBox(int line) {
         if (line == 1) waitingForBox1 = null;
         else waitingForBox2 = null;
+    }
+
+    public LinkedList<Box> getXrayQueue1() {
+        return xrayQueue1;
+    }
+    public LinkedList<Box> getXrayQueue2() {
+        return xrayQueue2;
     }
 
 }

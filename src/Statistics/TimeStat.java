@@ -15,31 +15,51 @@ public class TimeStat {
     private EventCore core;
     private double lastChangeTime;
     private double sum;
+    private double sumOfPowers;
     private double lastValue;
 
     public TimeStat(EventCore core) {
         this.core = core;
         this.lastChangeTime = 0;
         this.sum = 0;
+        this.sumOfPowers = 0;
         this.lastValue = 0;
     }
 
     public void add(double newValue) {
         double currentTime = core.getCurrentTime();
-        sum += (currentTime - lastChangeTime) * lastValue;
+        double deltaTime = currentTime - lastChangeTime;
+
+        sum += deltaTime * lastValue;
+        sumOfPowers += deltaTime * lastValue * lastValue;
+
         lastChangeTime = currentTime;
         lastValue = newValue;
     }
 
     public double getMean() {
         double currentTime = core.getCurrentTime();
-        if (currentTime == 0) {
-            return 0;
-        }
+        if (currentTime == 0) return 0;
+
         double totalSum = sum + lastValue * (currentTime - lastChangeTime);
         return totalSum / currentTime;
     }
 
+    public double getVariance() {
+        double currentTime = core.getCurrentTime();
+        if (currentTime == 0) return 0;
+
+        double totalSum = sum + lastValue * (currentTime - lastChangeTime);
+        double totalSumSq = sumOfPowers + lastValue * lastValue * (currentTime - lastChangeTime);
+
+        double mean = totalSum / currentTime;
+
+        return (totalSumSq / currentTime) - (mean * mean);
+    }
+
+    public double getStdDev() {
+        return Math.sqrt(getVariance());
+    }
 
 
 }

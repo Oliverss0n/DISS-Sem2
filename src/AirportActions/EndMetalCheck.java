@@ -18,7 +18,7 @@ public class EndMetalCheck extends EventSimulation {
 
         double shouldStartPersonalCheck = simCore.getPersonalCheckBool().nextDouble();
 
-        if (shouldStartPersonalCheck < 0.19) {
+        if (shouldStartPersonalCheck < 0.50) { //DOCASNE NA 50 Z 19
             simCore.planEvent(new StartPersonalCheck(this.getTime(), simCore, this.customer));
             simCore.log("Zákazník #" + customer.getId() + " → nastupuje na osobnú prehliadku");
         } else {
