@@ -53,25 +53,26 @@ public class EndXray extends EventSimulation {
         }
 
         // 2. SKÚSME SPUSTIŤ RÖNTGEN PRE ĎALŠIU PREPRAVKU
-        Box nextBox = simCore.getBoxQueueByCustomer(this.customer).poll();
+        simCore.setBoxCheckAvailable(this.customer, true); // Stroj je teraz fyzicky prázdny
+
+        Box nextBox = simCore.getBoxQueueByCustomer(this.customer).peek(); // IBA PEEK (pozeráme, neberieme)!
         if (nextBox != null) {
             if (!simCore.isOutputQueueFull(this.customer)) {
+                // Výstup má miesto, môžeme bezpečne skenovať
+                simCore.pollFromBoxQueue(this.customer);
+                simCore.setBoxCheckAvailable(this.customer, false);  // Znova obsadíme stroj
                 simCore.planEvent(new StartXray(this.getTime(), simCore, this.customer, nextBox));
             } else {
-                // Pás plný, vrátime box na začiatok fronty
-                simCore.getBoxQueueByCustomer(this.customer).addFirst(nextBox);
-                simCore.log("Výstupný pás plný → xray stojí");
+                simCore.log("Výstupný pás plný → xray stojí prázdny a čaká na miesto");
             }
-        } else {
-            // Röntgen je voľný, môže brať boxy od nových ľudí
-            simCore.setBoxCheckAvailable(this.customer, true);
+        }
 
-            // PREBUDENIE ZÁKAZNÍKA, KTORÝ ČAKÁ NA VLOŽENIE BOXU (GiveBox)
-            Customer waitingGiveBox = simCore.getWaitingOnGiveBox(this.customer.getAssignedLine());
-            if (waitingGiveBox != null) {
-                simCore.clearWaitingOnGiveBox(this.customer.getAssignedLine());
-                simCore.planEvent(new GiveBox(this.getTime(), simCore, waitingGiveBox));
-            }
+        // TOTO MUSÍ BYŤ MIMO ELSE!
+        // Skontrolujeme, či na vstupe niekto čaká a či je na páse už voľné miesto
+        Customer waitingGiveBox = simCore.getWaitingOnGiveBox(this.customer.getAssignedLine());
+        if (waitingGiveBox != null && !simCore.isBoxQueueFull(this.customer)) {
+            simCore.clearWaitingOnGiveBox(this.customer.getAssignedLine());
+            simCore.planEvent(new GiveBox(this.getTime(), simCore, waitingGiveBox));
         }
     }
 }

@@ -33,13 +33,13 @@ public class GiveBox extends EventSimulation {
         // 3. Odovzdanie JEDNEJ prepravky
         Box box = this.customer.giveNextBox();
 
-        if (simCore.isBoxCheckAvailable(this.customer)) {
-            // Röntgen je voľný, šup ho tam
+        // Stroj sa zapne len ak je voľný A ZÁROVEŇ nie je plný výstupný pás
+        if (simCore.isBoxCheckAvailable(this.customer) && !simCore.isOutputQueueFull(this.customer)) {
             simCore.setBoxCheckAvailable(this.customer, false);
             simCore.planEvent(new StartXray(this.getTime(), simCore, this.customer, box));
             simCore.log("Zákazník #" + customer.getId() + " položil prepravku -> smer Röntgen.");
         } else {
-            // Röntgen je obsadený, prepravka ide do fronty na páse
+            // Ak je stroj obsadený ALEBO je plný výstup, prepravka ide na pás pred röntgen
             simCore.addToBoxQueue(this.customer, box);
             simCore.log("Zákazník #" + customer.getId() + " položil prepravku na pás.");
         }

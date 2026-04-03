@@ -6,6 +6,8 @@ import Event.Box;
 import Event.Customer;
 import Event.EventSimulation;
 
+import java.util.LinkedList;
+
 public class PickUpBoxes extends EventSimulation {
     public PickUpBoxes(double time, EventCore eventcore, Customer customer) {
         super(time, eventcore, customer);
@@ -31,23 +33,48 @@ public class PickUpBoxes extends EventSimulation {
             return;
         }
 
-        // 2. POKUS O ODOBRANIE JEDNEJ PREPRAVKY (iba prvý v rade môže brať)
-        Box box = simCore.popFromOutputQueue(this.customer);
+        // 2. POKUS O ODOBRANIE JEDNEJ PREPRAVKY
+        // Zákazník prehľadá pás a zoberie IBA svoju prepravku
+        LinkedList<Box> outQueue = simCore.getOutputQueueByCustomer(this.customer);
+        Box box = null;
+        for (Box b : outQueue) {
+            if (b.getOwner().getId() == this.customer.getId()) {
+                box = b;
+                break;
+            }
+        }
 
         if (box != null) {
+            outQueue.remove(box); // Zoberie ju z pása
+
             this.customer.incrementFinishedBoxes();
             simCore.log("Zákazník #" + customer.getId() + " odobral 1 prepravku.");
 
-            // REŠTART RÖNTGENU: Uvoľnilo sa miesto na výstupnom páse (max 5)
-            Box waitingBox = simCore.getBoxQueueByCustomer(this.customer).poll();
-            if (waitingBox != null) {
-                simCore.planEvent(new StartXray(this.getTime(), simCore, waitingBox.getOwner(), waitingBox));
+            // 3. BEZPEČNÝ REŠTART RÖNTGENU
+            // Najprv zistíme, či je voľný, aby sme prepravku nevymazali zbytočne
+            if (simCore.isBoxCheckAvailable(this.customer)) {
+                // Až teraz prepravku reálne zoberieme z radu
+                Box waitingBox = simCore.pollFromBoxQueue(this.customer);
+
+                if (waitingBox != null) {
+                    // Stroj okamžite obsadíme
+                    simCore.setBoxCheckAvailable(this.customer, false);
+
+                    simCore.planEvent(new StartXray(this.getTime(), simCore, waitingBox.getOwner(), waitingBox));
+
+                    // Prebudenie GiveBox: zo vstupného pása zmizol box, voláme ďalšieho
+                    Customer waitingGiveBox = simCore.getWaitingOnGiveBox(this.customer.getAssignedLine());
+                    if (waitingGiveBox != null) {
+                        simCore.clearWaitingOnGiveBox(this.customer.getAssignedLine());
+                        simCore.planEvent(new GiveBox(this.getTime(), simCore, waitingGiveBox));
+                    }
+                }
             }
 
-            // KONTROLA, ČI MÁ UŽ VŠETKO
+            // 4. KONTROLA, ČI MÁ ZÁKAZNÍK UŽ VŠETKO
             if (this.customer.getFinishedBoxesCount() < this.customer.getTotalBoxesAtStart()) {
                 // Ešte nemá všetko -> ostáva na mieste a hneď skúša brať ďalšiu prepravku
-                simCore.planEvent(new PickUpBoxes(this.getTime() + 0.001, simCore, this.customer));
+                simCore.planEvent(new PickUpBoxes(this.getTime(), simCore, this.customer));
             } else {
                 // MÁ VŠETKO -> Uvoľňuje miesto a odchádza
                 simCore.setTakeUpBoxAvailable(this.customer, true);
