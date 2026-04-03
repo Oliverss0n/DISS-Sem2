@@ -79,6 +79,14 @@ public class AirportSimulationCore extends EventCore{
     private Stat avgXrayQueueLenStat = new Stat();
     private Stat avgOutputCustQueueLenStat = new Stat();
 
+    // Nové štatistiky pre rad zákazníkov pred röntgenom
+    private TimeStat timeStatInitQueue;
+    private Stat avgInitQueueLenStat = new Stat();
+    private int servedCustomersCount = 0;
+
+    // Globálna štatistika cez všetky replikácie
+    private Stat avgServedCustomersStat = new Stat();
+
 
     public AirportSimulationCore(double max) {
         super(max);
@@ -136,12 +144,15 @@ public class AirportSimulationCore extends EventCore{
 
     @Override
     protected void beforeReplication() {
+        this.timeStatInitQueue = new TimeStat(this);
         this.currentTime = 0;
+        this.servedCustomersCount = 0;
         this.events.clear();
         logQueue.clear();
         systemTimeStat = new Stat();
         this.timeStatXrayQueue = new TimeStat(this);
         this.timeStatOutputCustQueue = new TimeStat(this);
+
 
         this.outputCustomerQueue1.clear();
         this.outputCustomerQueue2.clear();
@@ -186,6 +197,7 @@ public class AirportSimulationCore extends EventCore{
     protected void afterReplication() {
         completedReplications++;
         avgSystemTime.add(systemTimeStat.getMean());
+        avgServedCustomersStat.add(servedCustomersCount);
 
         // DÔLEŽITÉ: Na konci replikácie zavoláme add() s aktuálnym stavom,
         // aby TimeStat dorátal plochu posledného úseku až do konca času (maxTime).
@@ -195,13 +207,19 @@ public class AirportSimulationCore extends EventCore{
         // Uložíme priemery z tejto replikácie do globálnych štatistík
         avgXrayQueueLenStat.add(timeStatXrayQueue.getMean());
         avgOutputCustQueueLenStat.add(timeStatOutputCustQueue.getMean());
+
+        timeStatInitQueue.add(queue1.size() + queue2.size());
+        avgInitQueueLenStat.add(timeStatInitQueue.getMean());
     }
 
     @Override
     protected void afterSimulation() {
+        System.out.println("------ FINALNE STATISTIKY ------");
         System.out.println("Priemerna cakacia doba: " + avgSystemTime.getMean() + " minut");
-        System.out.println("Priem. dĺžka radu (Boxy pred RTG): " + avgXrayQueueLenStat.getMean());
-        System.out.println("Priem. dĺžka radu (Ľudia čakajúci na boxy): " + avgOutputCustQueueLenStat.getMean());
+        System.out.println("Priemerny pocet vybavenych cestujucich: " + avgServedCustomersStat.getMean());
+        System.out.println("Priem. dlzka radu (Ludia cakajuci pred RTG): " + avgInitQueueLenStat.getMean());
+        System.out.println("Priem. dlzka radu (Ludia cakajuci na boxy): " + avgOutputCustQueueLenStat.getMean());
+        System.out.println("--------------------------------");
     }
 
 
@@ -213,6 +231,7 @@ public class AirportSimulationCore extends EventCore{
 
         //System.out.println("Zákazník " + c.getId() + " odchádza, čas: " + timeInSystemMinutes + " min.");
 
+        servedCustomersCount++;
         // Ukladaj do štatistiky už prekonvertované minúty
         systemTimeStat.add(timeInSystemMinutes);
     }
@@ -274,16 +293,22 @@ public class AirportSimulationCore extends EventCore{
         return queue2;
     }
 
-    public Customer popFromInitQueue(Customer c) {
+    /*public Customer popFromInitQueue(Customer c) {
         LinkedList<Customer> queue = (c.getAssignedLine() == 1) ? queue1 : queue2;
         return queue.poll(); // vráti null ak je prázdna
+    }*/
+    public Customer popFromInitQueue(Customer c) {
+        LinkedList<Customer> queue = (c.getAssignedLine() == 1) ? queue1 : queue2;
+        Customer popped = queue.poll();
+        updateInitQueueStat(); // <--- PRIDANÉ SEM
+        return popped;
     }
     public Customer popFromMetalicQueue(Customer c) {
         LinkedList<Customer> queue = (c.getAssignedLine() == 1) ? metalicQueue1 : metalicQueue2;
         return queue.poll();
     }
 
-    public void addCustomerToInitQueue(Customer customer) {
+    /*public void addCustomerToInitQueue(Customer customer) {
         int queueNum = customer.getAssignedLine();
 
         if (queueNum == 1) {
@@ -293,6 +318,17 @@ public class AirportSimulationCore extends EventCore{
         } else {
             throw new IllegalStateException("Zákazník ID " + customer.getId() + " nemá priradenú linku!");
         }
+    }*/
+    public void addCustomerToInitQueue(Customer customer) {
+        int queueNum = customer.getAssignedLine();
+        if (queueNum == 1) {
+            queue1.add(customer);
+        } else if (queueNum == 2) {
+            queue2.add(customer);
+        } else {
+            throw new IllegalStateException("Zákazník ID " + customer.getId() + " nemá priradenú linku!");
+        }
+        updateInitQueueStat(); // <--- PRIDANÉ SEM
     }
 
     public void addCustomerToMETALICQueue(Customer customer) {
@@ -320,6 +356,8 @@ public class AirportSimulationCore extends EventCore{
     public void setGiveBoxAvailable(Customer c, boolean available) {
         if (c.getAssignedLine() == 1) isGiveBox1Available = available;
         else isGiveBox2Available = available;
+
+        updateInitQueueStat(); // <--- PRIDANÉ: Zaznamenaj zmenu pre TimeStat!
     }
 
 
@@ -452,13 +490,6 @@ public class AirportSimulationCore extends EventCore{
         return (c.getAssignedLine() == 1) ? isTakeUpBox1Available : isTakeUpBox2Available;
     }
 
-    public void setTakeUpBoxAvailable(Customer c, boolean available) {
-        if (c.getAssignedLine() == 1) {
-            isTakeUpBox1Available = available;
-        } else {
-            isTakeUpBox2Available = available;
-        }
-    }
 
     // Pridanie zákazníka, ktorý práve prešiel detektorom
 
@@ -556,12 +587,6 @@ public class AirportSimulationCore extends EventCore{
         }
     }
 
-    private void updateOutputCustQueueStat() {
-        if (timeStatOutputCustQueue != null) {
-            timeStatOutputCustQueue.add(outputCustomerQueue1.size() + outputCustomerQueue2.size());
-        }
-    }
-
     // --- UPRAVENÉ METÓDY (Vždy po zmene radu volajú update) ---
 
     public void addToBoxQueue(Customer customer, Box box) {
@@ -594,6 +619,43 @@ public class AirportSimulationCore extends EventCore{
         if (c.getAssignedLine() == 1) outputCustomerQueue1.remove(c);
         else outputCustomerQueue2.remove(c);
         updateOutputCustQueueStat(); // Zaznamenaj novú veľkosť!
+    }
+
+    private void updateInitQueueStat() {
+        if (timeStatInitQueue != null) {
+            // Ľudia fyzicky stojaci v zástupe
+            int inQueue = queue1.size() + queue2.size();
+
+            // Ľudia stojaci priamo pri pultoch (často zablokovaní, lebo pás je plný)
+            int atGiveBox1 = isGiveBox1Available ? 0 : 1;
+            int atGiveBox2 = isGiveBox2Available ? 0 : 1;
+
+            // Zaznamenáme všetkých dokopy
+            timeStatInitQueue.add(inQueue + atGiveBox1 + atGiveBox2);
+        }
+    }
+
+    private void updateOutputCustQueueStat() {
+        if (timeStatOutputCustQueue != null) {
+            // Ludia stojaci v zástupe (v rade)
+            int inQueue = outputCustomerQueue1.size() + outputCustomerQueue2.size();
+
+            // Ludia, ktorí práve stoja priamo pri pásoch a čakajú na tašky
+            int atBelt1 = isTakeUpBox1Available ? 0 : 1;
+            int atBelt2 = isTakeUpBox2Available ? 0 : 1;
+
+            // Zaznamenáme ich všetkých dokopy
+            timeStatOutputCustQueue.add(inQueue + atBelt1 + atBelt2);
+        }
+    }
+
+    public void setTakeUpBoxAvailable(Customer c, boolean available) {
+        if (c.getAssignedLine() == 1) {
+            isTakeUpBox1Available = available;
+        } else {
+            isTakeUpBox2Available = available;
+        }
+        updateOutputCustQueueStat(); // <--- PRIDANE: Zaznamenaj zmenu pre TimeStat!
     }
 
 }
