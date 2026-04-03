@@ -14,22 +14,21 @@ public class MainGUI extends JFrame implements ISimView {
     private JSlider speedSlider;
     private JButton btnPause, btnStart, btnStop;
     private JCheckBox cbVisualMode;
-    private JLabel lblSimTime, lblReplications, lblAvgWait, lblAvgQueueLen;
+    private JLabel lblSimTime, lblReplications, lblAvgWait, lblServed, lblInitQueue, lblOutputQueue;
     private JTextArea taLog;
     private JPanel visualPanel;
 
-    // Modely Linka 1
+    // Modely Linka 1 a 2
     private DefaultTableModel tmInit1, tmXray1, tmMetalic1, tmOutputBox1, tmOutputCustomer1;
     private JProgressBar pbInit1, pbXray1, pbMetalic1, pbOutputBox1, pbOutputCustomer1;
 
-    // Modely Linka 2
     private DefaultTableModel tmInit2, tmXray2, tmMetalic2, tmOutputBox2, tmOutputCustomer2;
     private JProgressBar pbInit2, pbXray2, pbMetalic2, pbOutputBox2, pbOutputCustomer2;
 
     public MainGUI() {
         setTitle("Airport Security Simulation - MVP");
         setDefaultCloseOperation(EXIT_ON_CLOSE);
-        setSize(1300, 900);
+        setSize(1350, 900);
         setLayout(new BorderLayout(10, 10));
 
         add(buildControlPanel(), BorderLayout.NORTH);
@@ -61,14 +60,13 @@ public class MainGUI extends JFrame implements ISimView {
         btnPause.setEnabled(false);
 
         cbVisualMode = new JCheckBox("Vizuálny režim");
-        speedSlider = new JSlider(1, 499, 100);
+        speedSlider = new JSlider(1, 100, 50); // Zmenený slider: 50 = 500ms = 1:1 rýchlosť
         speedSlider.setEnabled(false);
         speedSlider.setPreferredSize(new Dimension(150, 25));
 
         lblSimTime = new JLabel("Čas: 0.00s");
         lblSimTime.setFont(new Font("Monospaced", Font.BOLD, 14));
 
-        // EVENTY SÚ PRESMEROVANÉ NA PRESENTERA
         btnStart.addActionListener(e -> { if(presenter != null) presenter.startSimulation(); });
         btnStop.addActionListener(e -> { if(presenter != null) presenter.stopSimulation(); });
         btnPause.addActionListener(e -> { if(presenter != null) presenter.pauseSimulation(); });
@@ -79,7 +77,14 @@ public class MainGUI extends JFrame implements ISimView {
             speedSlider.setEnabled(visual);
             btnPause.setEnabled(visual && btnStop.isEnabled());
             visualPanel.setVisible(visual);
-            pack();
+
+            // Okamžité prepnutie režimu v bežiacom jadre!
+            if (presenter != null) {
+                presenter.toggleVisualMode(visual);
+            }
+
+            revalidate();
+            repaint();
         });
 
         panel.add(btnStart); panel.add(btnStop); panel.add(btnPause);
@@ -92,9 +97,23 @@ public class MainGUI extends JFrame implements ISimView {
         return panel;
     }
 
-    // ... METÓDY buildStatsPanel(), buildVisualPanel(), buildLineUI(), buildLogPanel(), createPB(), createTableSection() a createCustomer/BoxModel()
-    // Tieto zostávajú na chlp ROVNAKÉ ako si mal doteraz, vlož si ich sem...
-    // (Skrátil som ich, aby nebol kód príliš dlhý, len si ich prekopíruj z tvojho starého MainGUI)
+    private JPanel buildStatsPanel() {
+        JPanel panel = new JPanel(new GridLayout(1, 5, 10, 0));
+        panel.setBorder(BorderFactory.createTitledBorder("Globálne štatistiky"));
+
+        lblReplications = new JLabel("Replikácie: 0", SwingConstants.CENTER);
+        lblAvgWait = new JLabel("Priem. čakanie: -", SwingConstants.CENTER);
+        lblServed = new JLabel("Vybavení cestujúci: -", SwingConstants.CENTER);
+        lblInitQueue = new JLabel("Rad pred RTG: -", SwingConstants.CENTER);
+        lblOutputQueue = new JLabel("Rad na výstupe: -", SwingConstants.CENTER);
+
+        panel.add(lblReplications);
+        panel.add(lblServed);
+        panel.add(lblAvgWait);
+        panel.add(lblInitQueue);
+        panel.add(lblOutputQueue);
+        return panel;
+    }
 
     // ================= IMPLEMENTÁCIA ISimView =================
 
@@ -115,11 +134,13 @@ public class MainGUI extends JFrame implements ISimView {
     }
 
     @Override
-    public void updateGlobalStats(double time, int reps, double avgWait, double avgLen) {
+    public void updateGlobalStats(double time, int reps, double avgWait, int served, double initLen, double outLen) {
         lblSimTime.setText(String.format("Čas: %.2f s", time));
         lblReplications.setText("Replikácie: " + reps);
         lblAvgWait.setText(String.format("Priem. čakanie: %.2f min", avgWait));
-        lblAvgQueueLen.setText(String.format("Priem. v rade: %.4f", avgLen));
+        lblServed.setText("Vybavení: " + served);
+        lblInitQueue.setText(String.format("Rad pred RTG: %.2f", initLen));
+        lblOutputQueue.setText(String.format("Rad na výstupe: %.2f", outLen));
     }
 
     @Override
@@ -158,7 +179,6 @@ public class MainGUI extends JFrame implements ISimView {
         taLog.setCaretPosition(taLog.getDocument().getLength());
     }
 
-    // Univerzálna metóda na plnenie tabuliek hlúpymi textami
     private void fillTable(DefaultTableModel tm, List<String[]> rows) {
         tm.setRowCount(0);
         if (rows != null) {
@@ -172,27 +192,13 @@ public class MainGUI extends JFrame implements ISimView {
         pb.setForeground(val >= pb.getMaximum() ? Color.RED : new Color(0, 120, 0));
     }
 
-    private JPanel buildStatsPanel() {
-        JPanel panel = new JPanel(new GridLayout(1, 3, 10, 0));
-        panel.setBorder(BorderFactory.createTitledBorder("Globálne štatistiky"));
-
-        lblReplications = new JLabel("Replikácie: 0", SwingConstants.CENTER);
-        lblAvgWait = new JLabel("Priem. čakanie: -", SwingConstants.CENTER);
-        lblAvgQueueLen = new JLabel("Priem. v rade: -", SwingConstants.CENTER);
-
-        panel.add(lblReplications);
-        panel.add(lblAvgWait);
-        panel.add(lblAvgQueueLen);
-        return panel;
-    }
+    // ================= CHÝBAJÚCE METÓDY PRE ZOSTAVENIE (ZOSTANÚ ROVNAKÉ) =================
 
     private JPanel buildVisualPanel() {
         JPanel main = new JPanel(new BorderLayout(5, 5));
-
         JPanel linesContainer = new JPanel(new GridLayout(1, 2, 10, 0));
         linesContainer.add(buildLineUI(1));
         linesContainer.add(buildLineUI(2));
-
         main.add(linesContainer, BorderLayout.CENTER);
         main.add(buildLogPanel(), BorderLayout.SOUTH);
         return main;
@@ -207,42 +213,26 @@ public class MainGUI extends JFrame implements ISimView {
         JPanel tablePanel = new JPanel(new GridLayout(5, 1, 0, 10));
 
         if (id == 1) {
-            tmInit1 = createCustomerModel();
-            tmXray1 = createBoxModel();
-            tmMetalic1 = createCustomerModel();
-            pbInit1 = createPB(20);
-            pbXray1 = createPB(4);
-            pbMetalic1 = createPB(20);
-
+            tmInit1 = createCustomerModel(); tmXray1 = createBoxModel(); tmMetalic1 = createCustomerModel();
+            pbInit1 = createPB(20); pbXray1 = createPB(4); pbMetalic1 = createPB(20);
             tablePanel.add(createTableSection("Vstupná fronta (Zákazníci)", tmInit1, pbInit1));
             tablePanel.add(createTableSection("X-Ray Tunel (Boxy)", tmXray1, pbXray1));
             tablePanel.add(createTableSection("Detektor kovu (Zákazníci)", tmMetalic1, pbMetalic1));
-            tmOutputBox1      = createBoxModel();
-            tmOutputCustomer1 = createCustomerModel();
-            pbOutputBox1      = createPB(5);
-            pbOutputCustomer1 = createPB(20);
-            tablePanel.add(createTableSection("Výstupný pás (boxy)",  tmOutputBox1,      pbOutputBox1));
+            tmOutputBox1 = createBoxModel(); tmOutputCustomer1 = createCustomerModel();
+            pbOutputBox1 = createPB(5); pbOutputCustomer1 = createPB(20);
+            tablePanel.add(createTableSection("Výstupný pás (boxy)", tmOutputBox1, pbOutputBox1));
             tablePanel.add(createTableSection("Čakajúci na batozinu", tmOutputCustomer1, pbOutputCustomer1));
-
         } else {
-            tmInit2 = createCustomerModel();
-            tmXray2 = createBoxModel();
-            tmMetalic2 = createCustomerModel();
-            pbInit2 = createPB(20);
-            pbXray2 = createPB(4);
-            pbMetalic2 = createPB(20);
-
+            tmInit2 = createCustomerModel(); tmXray2 = createBoxModel(); tmMetalic2 = createCustomerModel();
+            pbInit2 = createPB(20); pbXray2 = createPB(4); pbMetalic2 = createPB(20);
             tablePanel.add(createTableSection("Vstupná fronta (Zákazníci)", tmInit2, pbInit2));
             tablePanel.add(createTableSection("X-Ray Tunel (Boxy)", tmXray2, pbXray2));
             tablePanel.add(createTableSection("Detektor kovu (Zákazníci)", tmMetalic2, pbMetalic2));
-            tmOutputBox2      = createBoxModel();
-            tmOutputCustomer2 = createCustomerModel();
-            pbOutputBox2      = createPB(5);
-            pbOutputCustomer2 = createPB(20);
-            tablePanel.add(createTableSection("Výstupný pás (boxy)",  tmOutputBox2,      pbOutputBox2));
+            tmOutputBox2 = createBoxModel(); tmOutputCustomer2 = createCustomerModel();
+            pbOutputBox2 = createPB(5); pbOutputCustomer2 = createPB(20);
+            tablePanel.add(createTableSection("Výstupný pás (boxy)", tmOutputBox2, pbOutputBox2));
             tablePanel.add(createTableSection("Čakajúci na batozinu", tmOutputCustomer2, pbOutputCustomer2));
         }
-
         linePanel.add(tablePanel, BorderLayout.CENTER);
         return linePanel;
     }
@@ -281,30 +271,20 @@ public class MainGUI extends JFrame implements ISimView {
         JPanel panel = new JPanel(new BorderLayout());
         panel.setBorder(new TitledBorder("Log udalostí"));
         panel.setPreferredSize(new Dimension(0, 150));
-
-        taLog = new JTextArea();
-        taLog.setEditable(false);
-        taLog.setFont(new Font("Monospaced", Font.PLAIN, 11));
+        taLog = new JTextArea(); taLog.setEditable(false); taLog.setFont(new Font("Monospaced", Font.PLAIN, 11));
         panel.add(new JScrollPane(taLog), BorderLayout.CENTER);
-
         JButton btnClear = new JButton("Vymazať");
         btnClear.addActionListener(e -> taLog.setText(""));
-
         JPanel rightPanel = new JPanel(new GridBagLayout());
         rightPanel.add(btnClear);
-
         panel.add(rightPanel, BorderLayout.EAST);
         return panel;
     }
 
-    // ================= SPUSTENIE APLIKÁCIE =================
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> {
             MainGUI view = new MainGUI();
-            // Prepájame MVP vrstvy tu v main:
             new SimPresenter(view);
         });
     }
-
-    // NEZABUDNI SEM VLOŽIŤ SVOJE METÓDY buildStatsPanel, buildVisualPanel ATĎ!
 }

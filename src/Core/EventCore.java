@@ -63,6 +63,7 @@ public abstract class EventCore extends MonteCarloCore {
 
     protected abstract void afterSimulation();
 
+
     @Override
     protected void doReplication() {
         //pri predcasnom ukonceni - potrebujem si poznacit stav simulacie, ze ta replikacia nedobehla cela

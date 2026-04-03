@@ -93,7 +93,7 @@ public class AirportSimulationCore extends EventCore{
 
     @Override
     protected void beforeSimulation() {
-        this.genSeed = new Random();
+        this.genSeed = new Random(12345);
         this.arrivalGen = new ExponentialDist(15, genSeed);
         this.personalCheckTimeGen = new TriangularDist(10, 120, 35, genSeed);
 
@@ -659,5 +659,18 @@ public class AirportSimulationCore extends EventCore{
 
     public int getServedCustomersCount() {
         return servedCustomersCount;
+    }
+
+    // --- GLOBÁLNE ŠTATISTIKY CEZ VŠETKY REPLIKÁCIE ---
+    public double getGlobalAvgInitQueueLen() {
+        return avgInitQueueLenStat.getMean();
+    }
+
+    public double getGlobalAvgOutputQueueLen() {
+        return avgOutputCustQueueLenStat.getMean();
+    }
+
+    public double getGlobalServedCustomers() {
+        return avgServedCustomersStat.getMean();
     }
 }
