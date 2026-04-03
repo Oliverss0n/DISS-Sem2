@@ -16,7 +16,7 @@ public class StartMetalCheck extends EventSimulation {
         AirportSimulationCore simCore = (AirportSimulationCore) eventCore;
 
 
-        simCore.log("Zákazník #" + customer.getId() + " → metalcheck začal");
+        //simCore.log("Zákazník #" + customer.getId() + " → metalcheck začal");
 
         double duration = simCore.getMetalGen().sample();
         double endTime = this.getTime() + duration;

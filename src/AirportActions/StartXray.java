@@ -21,6 +21,6 @@ public class StartXray extends EventSimulation {
         AirportSimulationCore simCore = (AirportSimulationCore) eventCore;
         double endTime = this.getTime() + simCore.getXrayGen().sample();
         simCore.planEvent(new EndXray(endTime, simCore, this.customer, this.box));
-        simCore.log("Zákazník #" + customer.getId() + " prepravka → xray začal");
+        //simCore.log("Zákazník #" + customer.getId() + " prepravka → xray začal");
     }
 }

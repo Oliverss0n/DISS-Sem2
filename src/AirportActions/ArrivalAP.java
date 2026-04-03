@@ -50,6 +50,6 @@ public class ArrivalAP extends EventSimulation {
             simCore.addCustomerToInitQueue(this.customer);
         }
 
-        simCore.log("Zákazník #" + customer.getId() + " prišiel → linka " + customer.getAssignedLine());
+        //simCore.log("Zákazník #" + customer.getId() + " prišiel → linka " + customer.getAssignedLine());
     }
 }

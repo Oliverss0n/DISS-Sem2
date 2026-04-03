@@ -21,7 +21,7 @@ public class PickUpBoxes extends EventSimulation {
         if (this.customer.getTotalBoxesAtStart() == 0) {
             simCore.setTakeUpBoxAvailable(this.customer, true);
             simCore.recordSystemTime(this.customer);
-            simCore.log("Zákazník #" + customer.getId() + " → odchádza (0 boxov)");
+            //simCore.log("Zákazník #" + customer.getId() + " → odchádza (0 boxov)");
 
             // Miesto je voľné, pozrieme sa, či v rade čaká ďalší človek
             Customer nextInQueue = simCore.getFirstWaitingAtOutput(this.customer.getAssignedLine());
@@ -48,7 +48,7 @@ public class PickUpBoxes extends EventSimulation {
             outQueue.remove(box); // Zoberie ju z pása
 
             this.customer.incrementFinishedBoxes();
-            simCore.log("Zákazník #" + customer.getId() + " odobral 1 prepravku.");
+            //simCore.log("Zákazník #" + customer.getId() + " odobral 1 prepravku.");
 
             // 3. BEZPEČNÝ REŠTART RÖNTGENU
             // Najprv zistíme, či je voľný, aby sme prepravku nevymazali zbytočne
@@ -79,7 +79,7 @@ public class PickUpBoxes extends EventSimulation {
                 // MÁ VŠETKO -> Uvoľňuje miesto a odchádza
                 simCore.setTakeUpBoxAvailable(this.customer, true);
                 simCore.recordSystemTime(this.customer);
-                simCore.log("Zákazník #" + customer.getId() + " → má všetko a odchádza");
+                //simCore.log("Zákazník #" + customer.getId() + " → má všetko a odchádza");
 
                 // PREBUDENIE ĎALŠIEHO ČAKAJÚCEHO V RADE
                 Customer nextInQueue = simCore.getFirstWaitingAtOutput(this.customer.getAssignedLine());
@@ -93,7 +93,7 @@ public class PickUpBoxes extends EventSimulation {
             // Prepravka na páse ešte nie je -> zákazník ostáva stáť na mieste (blokuje výstup)
             // a čaká, kým mu EndXray doručí prepravku
             simCore.setCustomerWaitingForBox(this.customer);
-            simCore.log("Zákazník #" + customer.getId() + " blokuje výstup a čaká na svoju prepravku.");
+            //simCore.log("Zákazník #" + customer.getId() + " blokuje výstup a čaká na svoju prepravku.");
         }
     }
 }
