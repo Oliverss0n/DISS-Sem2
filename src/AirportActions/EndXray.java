@@ -18,7 +18,7 @@ public class EndXray extends EventSimulation {
     public void execute() {
         AirportSimulationCore simCore = (AirportSimulationCore) eventCore;
 
-        this.eventCore.log("Zákazník #" + customer.getId() + " prepravka → xray skončil");
+        //simCore.log("Zákazník #" + customer.getId() + " prepravka → xray skončil");
 
         // 1. KONTROLA, ČI ZÁKAZNÍK UŽ ČAKÁ NA VÝSTUPE
         Customer waitingForBox = simCore.getCustomerWaitingForBox(this.customer.getAssignedLine());
@@ -27,7 +27,7 @@ public class EndXray extends EventSimulation {
             // Zákazník tam stojí a toto je jeho box
             simCore.clearCustomerWaitingForBox(this.customer.getAssignedLine());
             waitingForBox.incrementFinishedBoxes();
-            this.eventCore.log("Zákazník #" + waitingForBox.getId() + " odobral prepravku (stál pri páse)");
+            //simCore.log("Zákazník #" + waitingForBox.getId() + " odobral prepravku (stál pri páse)");
 
             if (waitingForBox.getFinishedBoxesCount() < waitingForBox.getTotalBoxesAtStart()) {
                 // Ešte nemá všetko, musí tam čakať ďalej
@@ -36,7 +36,7 @@ public class EndXray extends EventSimulation {
                 // MÁ VŠETKO A ODCHÁDZA
                 simCore.setTakeUpBoxAvailable(waitingForBox, true);
                 simCore.recordSystemTime(waitingForBox); // ZÁPIS ŠTATISTIKY
-                this.eventCore.log("Zákazník #" + waitingForBox.getId() + " → má všetko a odchádza");
+                //simCore.log("Zákazník #" + waitingForBox.getId() + " → má všetko a odchádza");
 
                 // PREBUDENIE ĎALŠIEHO ZÁKAZNÍKA V RADE NA ODBER
                 Customer nextInQueue = simCore.getFirstWaitingAtOutput(waitingForBox.getAssignedLine());
@@ -49,7 +49,7 @@ public class EndXray extends EventSimulation {
         } else {
             // Zákazník tu ešte nie je, box ide na pás
             simCore.addToOutputQueue(this.customer, this.box);
-            this.eventCore.log("Zákazník #" + box.getOwner().getId() + " prepravka → výstupný pás");
+            //simCore.log("Zákazník #" + box.getOwner().getId() + " prepravka → výstupný pás");
         }
 
         // 2. SKÚSME SPUSTIŤ RÖNTGEN PRE ĎALŠIU PREPRAVKU
@@ -63,7 +63,7 @@ public class EndXray extends EventSimulation {
                 simCore.setBoxCheckAvailable(this.customer, false);  // Znova obsadíme stroj
                 simCore.planEvent(new StartXray(this.getTime(), simCore, this.customer, nextBox));
             } else {
-                this.eventCore.log("Výstupný pás plný → xray stojí prázdny a čaká na miesto");
+                //simCore.log("Výstupný pás plný → xray stojí prázdny a čaká na miesto");
             }
         }
 

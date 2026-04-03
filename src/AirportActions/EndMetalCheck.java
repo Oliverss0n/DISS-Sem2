@@ -20,7 +20,7 @@ public class EndMetalCheck extends EventSimulation {
         if (simCore.getPersonalCheckBool().sample() == 1) {
             // Zákazník ide na prehliadku - detektor zostáva FALSE (zablokovaný)
             simCore.planEvent(new StartPersonalCheck(this.getTime(), simCore, this.customer));
-            this.eventCore.log("Zákazník #" + customer.getId() + " → FAIL (pípnutie) → osobná prehliadka");
+           // this.eventcore.log("Zákazník #" + customer.getId() + " → FAIL (pípnutie) → osobná prehliadka");
         } else {
             // 2. ČISTÝ PRECHOD - UVOĽNENIE DETEKTORA PRE ĎALŠIEHO
             Customer next = simCore.popFromMetalicQueue(this.customer);
@@ -34,7 +34,7 @@ public class EndMetalCheck extends EventSimulation {
             if (this.customer.getTotalBoxesAtStart() == 0) {
                 // Nemá boxy -> KONČÍ HNEĎ
                 simCore.recordSystemTime(this.customer);
-                this.eventCore.log("Zákazník #" + customer.getId() + " → odchádza z letiska (0 boxov)");
+                //simCore.log("Zákazník #" + customer.getId() + " → odchádza z letiska (0 boxov)");
             } else {
                 // Má boxy -> ide k výstupnému pásu
                 if (simCore.isTakeUpBoxAvailable(this.customer)) {
@@ -44,7 +44,7 @@ public class EndMetalCheck extends EventSimulation {
                 } else {
                     // Musí sa postaviť do radu na odber
                     simCore.addCustomerToOutputQueue(this.customer);
-                    this.eventCore.log("Zákazník #" + customer.getId() + " → čaká v rade na prístup k pásu");
+                    //simCore.log("Zákazník #" + customer.getId() + " → čaká v rade na prístup k pásu");
                 }
             }
         }
