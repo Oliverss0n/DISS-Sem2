@@ -24,8 +24,9 @@ public class EventSleep extends Event {
 
         this.eventCore.notifyDelegates();
 
-        // Plánujeme ďalší spánok (nemusíme nič odovzdávať, static tam proste je)
-        eventCore.planEvent(new EventSleep(this.getTime() + simStep, eventCore, simStep));
+        if (eventCore.isVisualMode()) {
+            eventCore.planEvent(new EventSleep(this.getTime() + simStep, eventCore, simStep));
+        }
     }
 
     // Statická metóda, ktorú zavoláš z GUI

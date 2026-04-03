@@ -62,6 +62,7 @@ public class AirportSimulationCore extends EventCore{
     private LinkedList<Customer> outputCustomerQueue2;
 
     private int maxOutputQueueSize = 5;
+    private int maxInputBeltSize = 4;
 
     private Customer waitingForBox1 = null;
     private Customer waitingForBox2 = null;
@@ -93,7 +94,7 @@ public class AirportSimulationCore extends EventCore{
 
     @Override
     protected void beforeSimulation() {
-        this.genSeed = new Random(12345);
+        this.genSeed = new Random();
         this.arrivalGen = new ExponentialDist(15, genSeed);
         this.personalCheckTimeGen = new TriangularDist(10, 120, 35, genSeed);
 
@@ -147,7 +148,6 @@ public class AirportSimulationCore extends EventCore{
 
         this.timeStatInitQueue = new TimeStat(this);
         this.servedCustomersCount = 0;
-        logQueue.clear();
         systemTimeStat = new Stat();
         this.timeStatXrayQueue = new TimeStat(this);
         this.timeStatOutputCustQueue = new TimeStat(this);
@@ -363,7 +363,7 @@ public class AirportSimulationCore extends EventCore{
 
 
     public boolean isBoxQueueFull(Customer c) {
-        return getBoxQueueByCustomer(c).size() >= 4;
+        return getBoxQueueByCustomer(c).size() >= maxInputBeltSize;
     }
 
     public boolean isMetalicAvailable(Customer c) {
@@ -418,23 +418,6 @@ public class AirportSimulationCore extends EventCore{
     }*/
 
     // v AirportSimulationCore:
-    private final LinkedList<String> logQueue = new LinkedList<>();
-
-
-
-    public List<String> drainLogs() {
-        // Synchronizujeme prístup k logQueue
-        synchronized (logQueue) {
-            if (logQueue.isEmpty()) {
-                return new ArrayList<>();
-            }
-            List<String> copy = new ArrayList<>(logQueue);
-            logQueue.clear();
-            return copy;
-        }
-    }
-
-
 
     public Customer getWaitingOnGiveBox(int line) {
         return line == 1 ? waitingOnGiveBox1 : waitingOnGiveBox2;
@@ -531,44 +514,6 @@ public class AirportSimulationCore extends EventCore{
     public LinkedList<Box>      getOutputBoxQueue2()          { return outputQueue2; }
     public LinkedList<Customer> getOutputCustomersQueue1()    { return outputCustomerQueue1; }
     public LinkedList<Customer> getOutputCustomersQueue2()    { return outputCustomerQueue2; }
-
-
-    // Bezpečné gettery pre GUI
-    public LinkedList<Customer> getQueue1Safe() {
-        synchronized (queue1) {
-            return new LinkedList<>(queue1);
-        }
-    }
-
-    public LinkedList<Customer> getQueue2Safe() {
-        synchronized (queue2) {
-            return new LinkedList<>(queue2);
-        }
-    }
-
-    public LinkedList<Box> getXrayQueue1Safe() {
-        synchronized (xrayQueue1) {
-            return new LinkedList<>(xrayQueue1);
-        }
-    }
-
-    public LinkedList<Box> getXrayQueue2Safe() {
-        synchronized (xrayQueue2) {
-            return new LinkedList<>(xrayQueue2);
-        }
-    }
-
-    public LinkedList<Customer> getMetalicQueue1Safe() {
-        synchronized (metalicQueue1) {
-            return new LinkedList<>(metalicQueue1);
-        }
-    }
-
-    public LinkedList<Customer> getMetalicQueue2Safe() {
-        synchronized (metalicQueue2) {
-            return new LinkedList<>(metalicQueue2);
-        }
-    }
 
     // Pomocné metódy na aktualizáciu štatistiky
     private void updateXrayQueueStat() {
@@ -672,5 +617,13 @@ public class AirportSimulationCore extends EventCore{
 
     public double getGlobalServedCustomers() {
         return avgServedCustomersStat.getMean();
+    }
+
+    public void setMaxInputBeltSize(int size) {
+        this.maxInputBeltSize = size;
+    }
+
+    public void setMaxOutputBeltSize(int size) {
+        this.maxOutputQueueSize = size;
     }
 }

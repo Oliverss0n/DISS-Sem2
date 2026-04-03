@@ -15,6 +15,8 @@ public class MainGUI extends JFrame implements ISimView {
     private JButton btnPause, btnStart, btnStop;
     private JCheckBox cbVisualMode;
     private JLabel lblSimTime, lblReplications, lblAvgWait, lblServed, lblInitQueue, lblOutputQueue;
+    // Namiesto JSpinner použijeme JTextField
+    private JTextField tfReplications, tfInputBelt, tfOutputBelt;
     private JTextArea taLog;
     private JPanel visualPanel;
 
@@ -50,9 +52,10 @@ public class MainGUI extends JFrame implements ISimView {
     }
 
     private JPanel buildControlPanel() {
-        JPanel panel = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        panel.setBorder(BorderFactory.createEtchedBorder());
+        JPanel mainWrapper = new JPanel(new GridLayout(2, 1));
 
+        // PRVÝ RIADOK: Ovládanie (Start, Stop, Vizuál...)
+        JPanel topPanel = new JPanel(new FlowLayout(FlowLayout.LEFT));
         btnStart = new JButton("Spustiť");
         btnStop = new JButton("Zastaviť");
         btnPause = new JButton("Pauza");
@@ -60,7 +63,7 @@ public class MainGUI extends JFrame implements ISimView {
         btnPause.setEnabled(false);
 
         cbVisualMode = new JCheckBox("Vizuálny režim");
-        speedSlider = new JSlider(1, 100, 50); // Zmenený slider: 50 = 500ms = 1:1 rýchlosť
+        speedSlider = new JSlider(1, 100, 50);
         speedSlider.setEnabled(false);
         speedSlider.setPreferredSize(new Dimension(150, 25));
 
@@ -71,30 +74,40 @@ public class MainGUI extends JFrame implements ISimView {
         btnStop.addActionListener(e -> { if(presenter != null) presenter.stopSimulation(); });
         btnPause.addActionListener(e -> { if(presenter != null) presenter.pauseSimulation(); });
         speedSlider.addChangeListener(e -> { if(presenter != null) presenter.speedChanged(speedSlider.getValue()); });
-
         cbVisualMode.addActionListener(e -> {
             boolean visual = cbVisualMode.isSelected();
             speedSlider.setEnabled(visual);
             btnPause.setEnabled(visual && btnStop.isEnabled());
             visualPanel.setVisible(visual);
-
-            // Okamžité prepnutie režimu v bežiacom jadre!
-            if (presenter != null) {
-                presenter.toggleVisualMode(visual);
-            }
-
-            revalidate();
-            repaint();
+            if (presenter != null) presenter.toggleVisualMode(visual);
+            if (visual) tfReplications.setText("1");
         });
 
-        panel.add(btnStart); panel.add(btnStop); panel.add(btnPause);
-        panel.add(Box.createHorizontalStrut(15));
-        panel.add(cbVisualMode);
-        panel.add(new JLabel(" Rýchlosť:")); panel.add(speedSlider);
-        panel.add(Box.createHorizontalStrut(25));
-        panel.add(lblSimTime);
+        topPanel.add(btnStart); topPanel.add(btnStop); topPanel.add(btnPause);
+        topPanel.add(Box.createHorizontalStrut(15));
+        topPanel.add(cbVisualMode);
+        topPanel.add(new JLabel(" Rýchlosť:")); topPanel.add(speedSlider);
+        topPanel.add(Box.createHorizontalStrut(25));
+        topPanel.add(lblSimTime);
 
-        return panel;
+        // DRUHÝ RIADOK: Parametre simulácie cez JTextField
+        JPanel bottomPanel = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        bottomPanel.setBorder(BorderFactory.createTitledBorder("Nastavenia simulácie"));
+
+        tfReplications = new JTextField("1000", 6);
+        tfInputBelt = new JTextField("4", 3);
+        tfOutputBelt = new JTextField("5", 3);
+
+        bottomPanel.add(new JLabel("Počet replikácií:")); bottomPanel.add(tfReplications);
+        bottomPanel.add(Box.createHorizontalStrut(15));
+        bottomPanel.add(new JLabel("Kapacita pred RTG:")); bottomPanel.add(tfInputBelt);
+        bottomPanel.add(Box.createHorizontalStrut(15));
+        bottomPanel.add(new JLabel("Kapacita za RTG:")); bottomPanel.add(tfOutputBelt);
+
+        mainWrapper.add(topPanel);
+        mainWrapper.add(bottomPanel);
+
+        return mainWrapper;
     }
 
     private JPanel buildStatsPanel() {
@@ -177,6 +190,33 @@ public class MainGUI extends JFrame implements ISimView {
     public void appendLogs(List<String> logs) {
         for (String log : logs) taLog.append(log + "\n");
         taLog.setCaretPosition(taLog.getDocument().getLength());
+    }
+
+    @Override
+    public int getReplicationsCount() { return parseSafe(tfReplications.getText(), 1000); }
+
+    @Override
+    public int getInputBeltSize() { return parseSafe(tfInputBelt.getText(), 4); }
+
+    @Override
+    public int getOutputBeltSize() { return parseSafe(tfOutputBelt.getText(), 5); }
+
+    private int parseSafe(String text, int defaultValue) {
+        try {
+            return Integer.parseInt(text.trim());
+        } catch (NumberFormatException e) {
+            return defaultValue;
+        }
+    }
+
+    @Override
+    public void updateProgressBarLimits(int inputBeltMax, int outputBeltMax) {
+        if (pbXray1 != null) {
+            pbXray1.setMaximum(inputBeltMax);
+            pbXray2.setMaximum(inputBeltMax);
+            pbOutputBox1.setMaximum(outputBeltMax);
+            pbOutputBox2.setMaximum(outputBeltMax);
+        }
     }
 
     private void fillTable(DefaultTableModel tm, List<String[]> rows) {

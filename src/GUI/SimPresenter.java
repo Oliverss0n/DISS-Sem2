@@ -27,6 +27,17 @@ public class SimPresenter implements ISimDelegate {
         core = new AirportSimulationCore(86400);
         core.registerDelegate(this);
 
+        // 1. Načítanie nastavení z GUI
+        int reps = view.getReplicationsCount();
+        int inBeltSize = view.getInputBeltSize();
+        int outBeltSize = view.getOutputBeltSize();
+
+        // 2. Aplikovanie nastavení do Jadra a do GUI
+        core.setMaxInputBeltSize(inBeltSize);
+        core.setMaxOutputBeltSize(outBeltSize);
+        view.updateProgressBarLimits(inBeltSize, outBeltSize);
+
+        // 3. Spustenie
         boolean visual = view.isVisualMode();
         core.setVisualMode(visual);
 
@@ -35,9 +46,9 @@ public class SimPresenter implements ISimDelegate {
         view.setControlsRunning(true);
 
         new Thread(() -> {
-            core.runSimulation(visual ? 1 : 1000);
+            // Vizuálny mód pustíme vždy na zadaný počet replikácií (pri kliknutí na Vizuál sa prepne na 1)
+            core.runSimulation(reps);
             SwingUtilities.invokeLater(() -> {
-                // Týmto parametrom 'true' explicitne povieme, že Turbo mód práve skončil
                 forceRefresh(core, true);
                 view.setControlsRunning(false);
             });
@@ -108,21 +119,22 @@ public class SimPresenter implements ISimDelegate {
         List<String> logs = null;
 
         if (visual) {
-            init1 = mapCustomers(sim.getQueue1Safe());
-            xray1 = mapBoxes(sim.getXrayQueue1Safe());
-            metal1 = mapCustomers(sim.getMetalicQueue1Safe());
+            // Používame tvoje štandardné, pôvodné gettery!
+            init1 = mapCustomers(sim.getQueue1());
+            xray1 = mapBoxes(sim.getXrayQueue1());
+            metal1 = mapCustomers(sim.getMetalicQueue1());
             outB1 = mapBoxes(sim.getOutputBoxQueue1());
             outC1 = mapCustomers(sim.getOutputCustomersQueue1());
             pb1 = new int[]{sim.getQueue1Size(), sim.getXrayQueue1Size(), sim.getMetalicQueue1Size(), sim.getOutputQueue1Size(), sim.getOutputCustomerQueue1()};
 
-            init2 = mapCustomers(sim.getQueue2Safe());
-            xray2 = mapBoxes(sim.getXrayQueue2Safe());
-            metal2 = mapCustomers(sim.getMetalicQueue2Safe());
+            init2 = mapCustomers(sim.getQueue2());
+            xray2 = mapBoxes(sim.getXrayQueue2());
+            metal2 = mapCustomers(sim.getMetalicQueue2());
             outB2 = mapBoxes(sim.getOutputBoxQueue2());
             outC2 = mapCustomers(sim.getOutputCustomersQueue2());
             pb2 = new int[]{sim.getQueue2Size(), sim.getXrayQueue2Size(), sim.getMetalicQueue2Size(), sim.getOutputQueue2Size(), sim.getOutputCustomerQueue2()};
 
-            logs = sim.drainLogs();
+            logs = sim.drainLogs(); // Normálne zavolanie bez synchronized
         }
 
         final List<String[]> fInit1 = init1, fXray1 = xray1, fMetal1 = metal1, fOutB1 = outB1, fOutC1 = outC1;

@@ -14,7 +14,7 @@ public class StartPersonalCheck extends EventSimulation {
     public void execute() {
         AirportSimulationCore simCore = (AirportSimulationCore) eventCore;
 
-        //simCore.log("Zákazník #" + customer.getId() + " → osobná prehliadka začala");
+        this.eventCore.log("Zákazník #" + customer.getId() + " → osobná prehliadka začala");
 
         double duration = simCore.getPersonalCheckTimeGen().sample();
         double endTime = this.getTime() + duration;

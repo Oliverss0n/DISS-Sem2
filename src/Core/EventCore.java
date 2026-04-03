@@ -4,6 +4,7 @@ import Event.*;
 import Distributions.*;
 
 import java.util.ArrayList;
+import java.util.LinkedList;
 import java.util.List;
 import java.util.PriorityQueue;
 
@@ -26,6 +27,8 @@ public abstract class EventCore extends MonteCarloCore {
 
     private boolean isPaused;
     protected EventSleep sleepEvent;
+
+    private final LinkedList<String> logQueue = new LinkedList<>();
 
 
     public EventCore(double max) {
@@ -50,6 +53,7 @@ public abstract class EventCore extends MonteCarloCore {
     protected void beforeReplication() {
         this.events.clear();
         this.currentTime = 0.0;
+        this.logQueue.clear();
 
         if (this.isVisualMode) {
             this.sleepEvent = new EventSleep(this.currentTime, this, 0.5);
@@ -66,27 +70,33 @@ public abstract class EventCore extends MonteCarloCore {
 
     @Override
     protected void doReplication() {
-        //pri predcasnom ukonceni - potrebujem si poznacit stav simulacie, ze ta replikacia nedobehla cela
-        // vysledky robim len z dokoncenych replikacii
-
         while(this.running && !events.isEmpty()) {
-            while(isPaused) { //cez getter/setter nastavovat na gui
+            while(isPaused) {
                 try {
-                    Thread.sleep(100); //takto?
+                    Thread.sleep(100);
                 } catch (InterruptedException e) {
                     e.printStackTrace();
                 }
             }
-            Event current = events.poll();
-            currentTime = current.getTime();
 
-            if(currentTime > maxTime) {
+            Event current = events.poll();
+
+            // OPRAVA ČASOVÉHO SKOKU: Ak udalosť presahuje maxTime,
+            // nastavíme čas presne na limit a končíme.
+            if (current.getTime() > maxTime) {
+                currentTime = maxTime;
                 break;
             }
 
+            currentTime = current.getTime();
             current.execute();
         }
 
+        // Poistka: Ak by fronta udalostí náhodou ostala prázdna skôr,
+        // zarovnáme čas na maxTime pre korektné štatistiky TimeStat.
+        if (this.running && currentTime < maxTime) {
+            currentTime = maxTime;
+        }
     }
 
     public double getCurrentTime() {
@@ -139,7 +149,19 @@ public abstract class EventCore extends MonteCarloCore {
         this.sleepEvent = sleepEvent;
     }
 
+    public void log(String message) {
+        if (this.isVisualMode) {
+            logQueue.add(String.format("[%8.2f] %s", currentTime, message));
+        }
+    }
 
-
+    public List<String> drainLogs() {
+        if (logQueue.isEmpty()) {
+            return new ArrayList<>();
+        }
+        List<String> copy = new ArrayList<>(logQueue);
+        logQueue.clear();
+        return copy;
+    }
 
 }

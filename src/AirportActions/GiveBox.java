@@ -26,7 +26,7 @@ public class GiveBox extends EventSimulation {
         if (simCore.isBoxQueueFull(this.customer)) {
             // Pás je plný, zákazník ostáva stáť na začiatku a čaká na prebudenie (z EndXray alebo StartXray)
             simCore.setWaitingOnGiveBox(this.customer);
-            //simCore.log("Zákazník #" + customer.getId() + " - pás plný, čaká s prepravkou v ruke.");
+            this.eventCore.log("Zákazník #" + customer.getId() + " - pás plný, čaká s prepravkou v ruke.");
             return;
         }
 
@@ -37,11 +37,11 @@ public class GiveBox extends EventSimulation {
         if (simCore.isBoxCheckAvailable(this.customer) && !simCore.isOutputQueueFull(this.customer)) {
             simCore.setBoxCheckAvailable(this.customer, false);
             simCore.planEvent(new StartXray(this.getTime(), simCore, this.customer, box));
-            //simCore.log("Zákazník #" + customer.getId() + " položil prepravku -> smer Röntgen.");
+            this.eventCore.log("Zákazník #" + customer.getId() + " položil prepravku -> smer Röntgen.");
         } else {
             // Ak je stroj obsadený ALEBO je plný výstup, prepravka ide na pás pred röntgen
             simCore.addToBoxQueue(this.customer, box);
-            //simCore.log("Zákazník #" + customer.getId() + " položil prepravku na pás.");
+            this.eventCore.log("Zákazník #" + customer.getId() + " položil prepravku na pás.");
         }
 
         // 4. Rozhodnutie čo ďalej
@@ -59,10 +59,10 @@ public class GiveBox extends EventSimulation {
         if (simCore.isMetalicAvailable(this.customer)) {
             simCore.setMetalicAvailable(this.customer, false);
             simCore.planEvent(new StartMetalCheck(this.getTime(), simCore, this.customer));
-            //simCore.log("Zákazník #" + customer.getId() + " odovzdal všetko -> Metalcheck ihneď.");
+            this.eventCore.log("Zákazník #" + customer.getId() + " odovzdal všetko -> Metalcheck ihneď.");
         } else {
             simCore.addCustomerToMETALICQueue(this.customer);
-            //simCore.log("Zákazník #" + customer.getId() + " odovzdal všetko -> čaká na Metalcheck.");
+            this.eventCore.log("Zákazník #" + customer.getId() + " odovzdal všetko -> čaká na Metalcheck.");
         }
     }
 
@@ -72,7 +72,7 @@ public class GiveBox extends EventSimulation {
         if (next != null) {
             simCore.setGiveBoxAvailable(next, false);
             simCore.planEvent(new GiveBox(this.getTime(), simCore, next));
-            //simCore.log("Uvoľnený vstup -> nastupuje zákazník #" + next.getId());
+            this.eventCore.log("Uvoľnený vstup -> nastupuje zákazník #" + next.getId());
         }
     }
 }

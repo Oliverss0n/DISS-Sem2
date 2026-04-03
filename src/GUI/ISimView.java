@@ -20,4 +20,11 @@ public interface ISimView {
                      List<String[]> outBoxQ, List<String[]> outCustQ, int[] progressBars);
 
     void appendLogs(List<String> logs);
+    // Nové metódy pre nastavenia
+    int getReplicationsCount();
+    int getInputBeltSize();
+    int getOutputBeltSize();
+
+    // Dynamická aktualizácia grafiky pri zmene veľkosti pásov
+    void updateProgressBarLimits(int inputBeltMax, int outputBeltMax);
 }
