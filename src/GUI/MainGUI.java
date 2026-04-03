@@ -40,8 +40,16 @@ public class MainGUI extends JFrame implements ISimDelegate {
     private JTextArea taLog;
     private JPanel visualPanel;
 
+    // za private JProgressBar pbInit1, pbXray1, pbMetalic1;
+    private DefaultTableModel tmOutputBox1, tmOutputCustomer1;
+    private JProgressBar pbOutputBox1, pbOutputCustomer1;
+
+    // za private JProgressBar pbInit2, pbXray2, pbMetalic2;
+    private DefaultTableModel tmOutputBox2, tmOutputCustomer2;
+    private JProgressBar pbOutputBox2, pbOutputCustomer2;
+
     public MainGUI() {
-        this.core = new AirportSimulationCore(480);
+        this.core = new AirportSimulationCore(480);//86400
         core.registerDelegate(this);
 
         setTitle("Airport Security Simulation - Tabular View");
@@ -80,9 +88,10 @@ public class MainGUI extends JFrame implements ISimDelegate {
 
         // --- OPRAVA SLIDERA: Pridanie listenera spat ---
         speedSlider.addChangeListener(e -> {
-            if (sleepEvent != null) {
-                sleepEvent.setSleepTime(500 - speedSlider.getValue());
-            }
+            long ms = calculateSleepTime(speedSlider.getValue());
+
+            // Voláme priamo triedu, nepotrebujeme objekt 'sleepEvent'
+            EventSleep.setGlobalSleepTime(ms);
         });
 
         lblSimTime = new JLabel("Čas: 0.00s");
@@ -210,6 +219,7 @@ public class MainGUI extends JFrame implements ISimDelegate {
 
         taLog = new JTextArea();
         taLog.setEditable(false);
+
         taLog.setFont(new Font("Monospaced", Font.PLAIN, 11));
 
         panel.add(new JScrollPane(taLog), BorderLayout.CENTER);
@@ -310,7 +320,14 @@ public class MainGUI extends JFrame implements ISimDelegate {
         btnPause.setEnabled(visual);
 
         if (visual) {
-            sleepEvent = new EventSleep(0, core, 0.5, new long[]{500 - speedSlider.getValue()});
+            // 1. Najprv nastavíme statickú (globálnu) rýchlosť podľa slidera
+            long currentMs = calculateSleepTime(speedSlider.getValue());
+            EventSleep.setGlobalSleepTime(currentMs);
+
+            // 2. Vytvoríme event (všimni si, že už neposielame žiadne pole ani čas)
+            sleepEvent = new EventSleep(0, core, 0.5);
+
+            // 3. Odovzdáme ho jadru, aby ho mohlo naplánovať
             core.setSleepEvent(sleepEvent);
         } else {
             core.setSleepEvent(null);
@@ -318,7 +335,7 @@ public class MainGUI extends JFrame implements ISimDelegate {
         }
 
         new Thread(() -> {
-            core.runSimulation(visual ? 1 : 100000);
+            core.runSimulation(visual ? 1 : 1000);
             SwingUtilities.invokeLater(() -> {
                 refresh(core);
                 btnStart.setEnabled(true);
@@ -335,6 +352,17 @@ public class MainGUI extends JFrame implements ISimDelegate {
         boolean paused = core.isPaused();
         core.setPaused(!paused);
         btnPause.setText(paused ? "Pokračovať" : "Pauza");
+    }
+
+    private long calculateSleepTime(int sliderValue) {
+        if (sliderValue <= 0) return 1000;
+        if (sliderValue >= 100) return 0;
+
+        // Používame kvadratickú funkciu pre plynulejší pocit zrýchľovania.
+        // (1.0 - percento) umocnené na druhú zabezpečí, že skoky v malých
+        // číslach (rýchla simulácia) budú jemnejšie.
+        double percent = sliderValue / 100.0;
+        return (long) (1000 * Math.pow(1.0 - percent, 2));
     }
 
     public static void main(String[] args) {

@@ -13,6 +13,7 @@ public class ArrivalAP extends EventSimulation {
     @Override
     public void execute() {
         AirportSimulationCore simCore = (AirportSimulationCore) eventCore;
+        this.customer.setArrivalTime(this.getTime());
 
         // --- 1. PLÁNOVANIE ĎALŠIEHO PRÍCHODU ---
         double nextTime = this.getTime() + simCore.getArrivalGen().sample();
@@ -34,7 +35,8 @@ public class ArrivalAP extends EventSimulation {
         } else if (q2Size < q1Size) {
             chosenQueue = 2;
         } else {
-            chosenQueue = simCore.getChooseQueue().nextBoolean() ? 1 : 2;
+            // Použitie tvojho nového empirického generátora (50/50)
+            chosenQueue = simCore.getChooseQueue().sample();
         }
 
         this.customer.setAssignedLine(chosenQueue);

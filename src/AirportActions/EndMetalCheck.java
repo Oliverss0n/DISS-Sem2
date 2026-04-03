@@ -16,26 +16,36 @@ public class EndMetalCheck extends EventSimulation {
 
         this.customer.setPassedMetalDetector(true);
 
-        double shouldStartPersonalCheck = simCore.getPersonalCheckBool().nextDouble();
-
-        if (shouldStartPersonalCheck < 0.50) { //DOCASNE NA 50 Z 19
+        // 1. ROZHODNUTIE O OSOBNEJ PREHLIADKE (19%)
+        if (simCore.getPersonalCheckBool().sample() == 1) {
+            // Zákazník ide na prehliadku - detektor zostáva FALSE (zablokovaný)
             simCore.planEvent(new StartPersonalCheck(this.getTime(), simCore, this.customer));
-            simCore.log("Zákazník #" + customer.getId() + " → nastupuje na osobnú prehliadku");
+            simCore.log("Zákazník #" + customer.getId() + " → FAIL (pípnutie) → osobná prehliadka");
         } else {
+            // 2. ČISTÝ PRECHOD - UVOĽNENIE DETEKTORA PRE ĎALŠIEHO
             Customer next = simCore.popFromMetalicQueue(this.customer);
             if (next != null) {
                 simCore.planEvent(new StartMetalCheck(this.getTime(), simCore, next));
-                simCore.log("Zákazník #" + next.getId() + " → nastupuje na metalcheck");
             } else {
                 simCore.setMetalicAvailable(this.customer, true);
             }
 
-            if (simCore.isTakeUpBoxAvailable(this.customer)) {
-                PickUpBoxes pickUpBoxesEvent = new PickUpBoxes(this.getTime(), simCore, this.customer);
-                simCore.planEvent(pickUpBoxesEvent);
-                simCore.setTakeUpBoxAvailable(this.customer, false);
+            // 3. KAM IDE ZÁKAZNÍK PO DETEKTORE?
+            if (this.customer.getTotalBoxesAtStart() == 0) {
+                // Nemá boxy -> KONČÍ HNEĎ
+                simCore.recordSystemTime(this.customer);
+                simCore.log("Zákazník #" + customer.getId() + " → odchádza z letiska (0 boxov)");
             } else {
-                simCore.addCustomerToOutputQueue(this.customer);
+                // Má boxy -> ide k výstupnému pásu
+                if (simCore.isTakeUpBoxAvailable(this.customer)) {
+                    // Miesto pri páse je voľné, ide rovno odoberať
+                    simCore.setTakeUpBoxAvailable(this.customer, false);
+                    simCore.planEvent(new PickUpBoxes(this.getTime(), simCore, this.customer));
+                } else {
+                    // Musí sa postaviť do radu na odber
+                    simCore.addCustomerToOutputQueue(this.customer);
+                    simCore.log("Zákazník #" + customer.getId() + " → čaká v rade na prístup k pásu");
+                }
             }
         }
     }

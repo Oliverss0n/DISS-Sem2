@@ -8,6 +8,7 @@ import Distributions.TriangularDist;
 import Event.Box;
 import Event.Customer;
 import Event.EventSleep;
+import Statistics.Stat;
 
 import java.util.ArrayList;
 import java.util.LinkedList;
@@ -23,8 +24,8 @@ public class AirportSimulationCore extends EventCore{
     private DiscreteEmpiricDist boxCountGen;
     private ContinuousUniformDist xrayGen;
     private ContinuousUniformDist metalGen;
-    private Random personalCheckBool;
-    private Random chooseQueue;
+    private DiscreteEmpiricDist personalCheckBool;
+    private DiscreteEmpiricDist chooseQueue;
 
     protected boolean isGiveBox1Available;
     protected boolean isGiveBox2Available;
@@ -65,6 +66,8 @@ public class AirportSimulationCore extends EventCore{
     private Customer waitingForBox1 = null;
     private Customer waitingForBox2 = null;
 
+    private Stat systemTimeStat;
+    private Stat avgSystemTime = new Stat();
 
 
     public AirportSimulationCore(double max) {
@@ -74,7 +77,7 @@ public class AirportSimulationCore extends EventCore{
     @Override
     protected void beforeSimulation() {
         this.genSeed = new Random();
-        this.arrivalGen = new ExponentialDist(10, genSeed);
+        this.arrivalGen = new ExponentialDist(15, genSeed);
         this.personalCheckTimeGen = new TriangularDist(10, 120, 35, genSeed);
 
         double[] probabilities = {0.15, 0.68, 0.17};
@@ -86,8 +89,16 @@ public class AirportSimulationCore extends EventCore{
 
         this.metalGen= new ContinuousUniformDist(6,27, genSeed);
         this.xrayGen = new ContinuousUniformDist(9, 46, genSeed);
-        this.personalCheckBool = new Random(genSeed.nextLong());
-        this.chooseQueue = new Random(genSeed.nextLong());
+        double[] personalProbs = {0.19, 0.81};
+        int[] personalMins = {1, 0}; // 1 = potrebuje prehliadku, 0 = nepotrebuje
+        int[] personalMaxes = {2, 1}; // nextInt(1, 2) -> 1, nextInt(0, 1) -> 0
+        this.personalCheckBool = new DiscreteEmpiricDist(personalProbs, personalMaxes, personalMins, genSeed);
+
+        // 2. VÝBER RADU: 50 % rad 1, 50 % rad 2
+        double[] queueProbs = {0.5, 0.5};
+        int[] queueMins = {1, 2};
+        int[] queueMaxes = {2, 3}; // nextInt(1, 2) -> 1, nextInt(2, 3) -> 2
+        this.chooseQueue = new DiscreteEmpiricDist(queueProbs, queueMaxes, queueMins, genSeed);
 
 
         this.isGiveBox1Available = true;
@@ -118,6 +129,7 @@ public class AirportSimulationCore extends EventCore{
         this.currentTime = 0;
         this.events.clear();
         logQueue.clear();
+        systemTimeStat = new Stat();
 
         this.outputCustomerQueue1.clear();
         this.outputCustomerQueue2.clear();
@@ -161,6 +173,7 @@ public class AirportSimulationCore extends EventCore{
     @Override
     protected void afterReplication() {
         completedReplications++;
+        avgSystemTime.add(systemTimeStat.getMean());
         //notifyDelegates();
 
     }
@@ -171,9 +184,22 @@ public class AirportSimulationCore extends EventCore{
     }
 
 
-    public int getQueueSize() {
-        return 0;
+
+
+    public void recordSystemTime(Customer c) {
+        double timeInSystemSeconds = currentTime - c.getArrivalTime();
+        double timeInSystemMinutes = timeInSystemSeconds / 60.0;
+
+        //System.out.println("Zákazník " + c.getId() + " odchádza, čas: " + timeInSystemMinutes + " min.");
+
+        // Ukladaj do štatistiky už prekonvertované minúty
+        systemTimeStat.add(timeInSystemMinutes);
     }
+
+    public double getAvgSystemTime() { return avgSystemTime.getMean(); }
+    public double getSystemTimeCILower() { return avgSystemTime.getConfidenceIntervalLower(); }
+    public double getSystemTimeCIUpper() { return avgSystemTime.getConfidenceIntervalUpper(); }
+
 
     //----------------------GENERATORY-----------------------------
 
@@ -205,12 +231,14 @@ public class AirportSimulationCore extends EventCore{
         return metalGen;
     }
 
-    public Random getPersonalCheckBool() {
-        return personalCheckBool;
+
+
+    public DiscreteEmpiricDist getChooseQueue() {
+        return chooseQueue;
     }
 
-    public Random getChooseQueue() {
-        return chooseQueue;
+    public DiscreteEmpiricDist getPersonalCheckBool() {
+        return personalCheckBool;
     }
 
     //----------------------GENERATORY-----------------------------
@@ -329,7 +357,9 @@ public class AirportSimulationCore extends EventCore{
     public boolean isBoxCheck1Available() { return isBoxCheck1Available; }
     public boolean isBoxCheck2Available() { return isBoxCheck2Available; }
     public int getCompletedReplications() { return completedReplications; }
-    public double getAvgWaitTime() { return 0.0; }
+    public double getAvgWaitTime() {
+        return avgSystemTime.getMean();
+    }
     public double getAvgQueueLen() { return 0.0; }
 
     // gettery pre metalic fronty (zoznamy, nie len veľkosť):
@@ -338,9 +368,10 @@ public class AirportSimulationCore extends EventCore{
 
 
     public void log(String message) {
-        logQueue.add(String.format("[%8.2f] %s", currentTime, message));
+        synchronized (logQueue) {
+            logQueue.add(String.format("[%8.2f] %s", currentTime, message));
+        }
     }
-
 
     // v AirportSimulationCore:
     private final LinkedList<String> logQueue = new LinkedList<>();
@@ -348,10 +379,18 @@ public class AirportSimulationCore extends EventCore{
 
 
     public List<String> drainLogs() {
-        List<String> logs = new ArrayList<>(logQueue);
-        logQueue.clear();
-        return logs;
+        // Synchronizujeme prístup k logQueue
+        synchronized (logQueue) {
+            if (logQueue.isEmpty()) {
+                return new ArrayList<>();
+            }
+            List<String> copy = new ArrayList<>(logQueue);
+            logQueue.clear();
+            return copy;
+        }
     }
+
+
 
 
     private EventSleep sleepEvent = null;
@@ -463,5 +502,6 @@ public class AirportSimulationCore extends EventCore{
     public LinkedList<Box> getXrayQueue2() {
         return xrayQueue2;
     }
+
 
 }

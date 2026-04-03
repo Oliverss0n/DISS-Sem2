@@ -3,33 +3,33 @@ package Event;
 import Core.EventCore;
 
 public class EventSleep extends Event {
-
     private double simStep;
 
-    //pouzit array navrhla AI
-    private long[] sleepTime; // ← pole = zdieľaná referencia
+    // static zabezpečí, že hodnota je zdieľaná všetkými inštanciami
+    private static long sleepTime = 100;
 
-    public EventSleep(double time, EventCore eventCore, double simStep, long[] sleepTime) {
+    public EventSleep(double time, EventCore eventCore, double simStep) {
         super(time, eventCore);
         this.simStep = simStep;
-        this.sleepTime = sleepTime; // ← všetky inštancie ukazujú na to isté pole
     }
 
-    // EventSleep.execute():
     @Override
     public void execute() {
         try {
-            Thread.sleep(sleepTime[0]);
+            // Použije aktuálnu statickú hodnotu
+            Thread.sleep(sleepTime);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         }
-        this.eventCore.notifyDelegates(); // refresh PO sleep, nie pred
-        eventCore.planEvent(new EventSleep(
-                this.getTime() + simStep, eventCore, simStep, sleepTime
-        ));
+
+        this.eventCore.notifyDelegates();
+
+        // Plánujeme ďalší spánok (nemusíme nič odovzdávať, static tam proste je)
+        eventCore.planEvent(new EventSleep(this.getTime() + simStep, eventCore, simStep));
     }
 
-    public void setSleepTime(long ms) {
-        this.sleepTime[0] = ms; // ← zmena sa prejaví vo VŠETKÝCH inštanciách
+    // Statická metóda, ktorú zavoláš z GUI
+    public static void setGlobalSleepTime(long ms) {
+        sleepTime = ms;
     }
 }

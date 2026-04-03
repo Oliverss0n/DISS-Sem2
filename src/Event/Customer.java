@@ -70,6 +70,14 @@ public class Customer {
         return arrivalTimeInQueue;
     }
 
+    private double arrivalTime;
+    public void setArrivalTime(double time) {
+        this.arrivalTime = time;
+    }
+    public double getArrivalTime() {
+        return arrivalTime;
+    }
+
     public int getAssignedLine() {
         return assignedLine;
     }
