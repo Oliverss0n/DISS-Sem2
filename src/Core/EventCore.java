@@ -16,19 +16,25 @@ public abstract class EventCore extends MonteCarloCore {
     //na form1 zavolam refreshgui, kde zavola nad delegatmi refresh (nie v tejto triede)
 
     //delegati
-    protected List<ISimDelegate> delegates = new ArrayList<>();
+    protected List<ISimDelegate> delegates;
+
+    private boolean isVisualMode;
 
     protected PriorityQueue<Event> events;
     protected double currentTime;
     private double maxTime;
 
     private boolean isPaused;
+    protected EventSleep sleepEvent;
 
 
     public EventCore(double max) {
         this.maxTime = max;
         this.events = new PriorityQueue<>();
         this.isPaused = false;
+        this.delegates = new ArrayList<>();
+        this.isVisualMode = false;
+        this.sleepEvent = null;
     }
 
     public void planEvent(Event event) {
@@ -41,7 +47,17 @@ public abstract class EventCore extends MonteCarloCore {
 
     protected abstract void beforeSimulation();
 
-    protected abstract void beforeReplication();
+    protected void beforeReplication() {
+        this.events.clear();
+        this.currentTime = 0.0;
+
+        if (this.isVisualMode) {
+            this.sleepEvent = new EventSleep(this.currentTime, this, 0.5);
+            this.planEvent(this.sleepEvent);
+        } else {
+            this.sleepEvent = null;
+        }
+    }
 
     protected abstract void afterReplication();
 
@@ -97,16 +113,32 @@ public abstract class EventCore extends MonteCarloCore {
         }
     }
 
-    // v EventCore — pridaj:
-    public void log(String message) {
-        this.lastLog = String.format("[%8.2f] %s", currentTime, message);
-        notifyDelegates(); // GUI si sám vytiahne log cez getLastLog()
+    public boolean isVisualMode() {
+        return isVisualMode;
     }
 
-    // alebo jednoduchšie — pridaj do AirportSimulationCore:
-    private String lastLog = "";
+    public void setVisualMode(boolean visual) {
+        this.isVisualMode = visual;
+
+        if (visual) {
+            if (this.sleepEvent == null) {
+                this.sleepEvent = new EventSleep(this.currentTime, this, 0.5);
+                this.planEvent(this.sleepEvent);
+            }
+        } else {
+            this.sleepEvent = null;
+        }
+    }
+
+    public EventSleep getSleepEvent() {
+        return sleepEvent;
+    }
+
+    public void setSleepEvent(EventSleep sleepEvent) {
+        this.sleepEvent = sleepEvent;
+    }
 
 
-    public String getLastLog() { return lastLog; }
+
 
 }

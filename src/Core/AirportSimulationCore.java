@@ -7,7 +7,6 @@ import Distributions.ExponentialDist;
 import Distributions.TriangularDist;
 import Event.Box;
 import Event.Customer;
-import Event.EventSleep;
 import Statistics.Stat;
 import Statistics.TimeStat;
 
@@ -144,15 +143,14 @@ public class AirportSimulationCore extends EventCore{
 
     @Override
     protected void beforeReplication() {
+        super.beforeReplication();
+
         this.timeStatInitQueue = new TimeStat(this);
-        this.currentTime = 0;
         this.servedCustomersCount = 0;
-        this.events.clear();
         logQueue.clear();
         systemTimeStat = new Stat();
         this.timeStatXrayQueue = new TimeStat(this);
         this.timeStatOutputCustQueue = new TimeStat(this);
-
 
         this.outputCustomerQueue1.clear();
         this.outputCustomerQueue2.clear();
@@ -168,7 +166,7 @@ public class AirportSimulationCore extends EventCore{
         this.isGiveBox2Available = true;
         isBoxCheck1Available = true;
         isBoxCheck2Available = true;
-        isMetalCheck1Available= true;
+        isMetalCheck1Available = true;
         isMetalCheck2Available = true;
         this.queue1.clear();
         this.queue2.clear();
@@ -181,35 +179,33 @@ public class AirportSimulationCore extends EventCore{
         if (this.customers != null) {
             this.customers.clear();
         }
-        this.waitingForBox1 = null;
-        this.waitingForBox2 = null;
 
         Customer firstCustomer = new Customer(0, this.boxCountGen.sample());
         this.planEvent(new ArrivalAP(0, this, firstCustomer));
-
-        if (sleepEvent != null) {
-            planEvent(sleepEvent);
-        }
-
     }
 
     @Override
     protected void afterReplication() {
-        completedReplications++;
-        avgSystemTime.add(systemTimeStat.getMean());
-        avgServedCustomersStat.add(servedCustomersCount);
+        // 1. KONTROLA DOKONČENIA: Započítavame len replikácie, ktoré dobehli do konca
+        // Ak používateľ stlačil STOP, 'running' bude false a štatistiky sa neuložia.
+        if (this.running) {
+            completedReplications++;
 
-        // DÔLEŽITÉ: Na konci replikácie zavoláme add() s aktuálnym stavom,
-        // aby TimeStat dorátal plochu posledného úseku až do konca času (maxTime).
-        timeStatXrayQueue.add(xrayQueue1.size() + xrayQueue2.size());
-        timeStatOutputCustQueue.add(outputCustomerQueue1.size() + outputCustomerQueue2.size());
+            // 2. ŠTANDARDNÉ ŠTATISTIKY
+            avgSystemTime.add(systemTimeStat.getMean());
+            avgServedCustomersStat.add(servedCustomersCount);
 
-        // Uložíme priemery z tejto replikácie do globálnych štatistík
-        avgXrayQueueLenStat.add(timeStatXrayQueue.getMean());
-        avgOutputCustQueueLenStat.add(timeStatOutputCustQueue.getMean());
+            // 3. DOPÍSANIE POSLEDNÉHO ÚSEKU ČASU (Integrál do konca maxTime)
+            // Musíme zavolať update metódy, aby TimeStat vedel, že tento stav trval až doteraz
+            updateInitQueueStat();
+            updateXrayQueueStat();
+            updateOutputCustQueueStat();
 
-        timeStatInitQueue.add(queue1.size() + queue2.size());
-        avgInitQueueLenStat.add(timeStatInitQueue.getMean());
+            // 4. ULOŽENIE PRIEMEROV REPLIKÁCIE DO GLOBÁLNYCH ŠTATISTÍK
+            avgInitQueueLenStat.add(timeStatInitQueue.getMean());
+            avgXrayQueueLenStat.add(timeStatXrayQueue.getMean());
+            avgOutputCustQueueLenStat.add(timeStatOutputCustQueue.getMean());
+        }
     }
 
     @Override
@@ -357,7 +353,7 @@ public class AirportSimulationCore extends EventCore{
         if (c.getAssignedLine() == 1) isGiveBox1Available = available;
         else isGiveBox2Available = available;
 
-        updateInitQueueStat(); // <--- PRIDANÉ: Zaznamenaj zmenu pre TimeStat!
+        //updateInitQueueStat(); // <--- PRIDANÉ: Zaznamenaj zmenu pre TimeStat!
     }
 
 
@@ -440,13 +436,6 @@ public class AirportSimulationCore extends EventCore{
 
 
 
-
-    private EventSleep sleepEvent = null;
-
-    public void setSleepEvent(EventSleep sleepEvent) {
-        this.sleepEvent = sleepEvent;
-    }
-
     public Customer getWaitingOnGiveBox(int line) {
         return line == 1 ? waitingOnGiveBox1 : waitingOnGiveBox2;
     }
@@ -454,11 +443,13 @@ public class AirportSimulationCore extends EventCore{
     public void setWaitingOnGiveBox(Customer c) {
         if (c.getAssignedLine() == 1) waitingOnGiveBox1 = c;
         else waitingOnGiveBox2 = c;
+        updateInitQueueStat(); // <--- PRIDAŤ TOTO
     }
 
     public void clearWaitingOnGiveBox(int line) {
         if (line == 1) waitingOnGiveBox1 = null;
         else waitingOnGiveBox2 = null;
+        updateInitQueueStat(); // <--- PRIDAŤ TOTO
     }
 
 
@@ -626,15 +617,14 @@ public class AirportSimulationCore extends EventCore{
             // Ľudia fyzicky stojaci v zástupe
             int inQueue = queue1.size() + queue2.size();
 
-            // Ľudia stojaci priamo pri pultoch (často zablokovaní, lebo pás je plný)
-            int atGiveBox1 = isGiveBox1Available ? 0 : 1;
-            int atGiveBox2 = isGiveBox2Available ? 0 : 1;
+            // Ľudia stojaci pri pultoch, ktorí sú ZABLOKOVANÍ (pás je plný)
+            int blocked1 = (waitingOnGiveBox1 != null) ? 1 : 0;
+            int blocked2 = (waitingOnGiveBox2 != null) ? 1 : 0;
 
-            // Zaznamenáme všetkých dokopy
-            timeStatInitQueue.add(inQueue + atGiveBox1 + atGiveBox2);
+            // Zaznamenáme čistý rad + zablokovaných ľudí
+            timeStatInitQueue.add(inQueue + blocked1 + blocked2);
         }
     }
-
     private void updateOutputCustQueueStat() {
         if (timeStatOutputCustQueue != null) {
             // Ludia stojaci v zástupe (v rade)
@@ -658,4 +648,16 @@ public class AirportSimulationCore extends EventCore{
         updateOutputCustQueueStat(); // <--- PRIDANE: Zaznamenaj zmenu pre TimeStat!
     }
 
+    // --- GETTERY PRE GUI (Aktuálny stav bežiacej replikácie) ---
+    public double getCurrentInitQueueLen() {
+        return timeStatInitQueue != null ? timeStatInitQueue.getMean() : 0.0;
+    }
+
+    public double getCurrentOutputQueueLen() {
+        return timeStatOutputCustQueue != null ? timeStatOutputCustQueue.getMean() : 0.0;
+    }
+
+    public int getServedCustomersCount() {
+        return servedCustomersCount;
+    }
 }

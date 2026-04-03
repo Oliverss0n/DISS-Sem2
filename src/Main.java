@@ -8,7 +8,7 @@ public class Main {
         AirportSimulationCore sim = new AirportSimulationCore(maxTime);
 
         System.out.println("------ TEST -----");
-        sim.runSimulation(10000);
+        sim.runSimulation(1000);
 
         System.out.println("--- Koniec ---");
     }
