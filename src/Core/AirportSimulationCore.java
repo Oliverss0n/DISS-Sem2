@@ -20,7 +20,6 @@ public class AirportSimulationCore extends EventCore{
     private Random genSeed;
     private ExponentialDist arrivalGen;
     private TriangularDist personalCheckTimeGen;
-    protected LinkedList<Customer> customers;
     private DiscreteEmpiricDist boxCountGen;
     private ContinuousUniformDist xrayGen;
     private ContinuousUniformDist metalGen;
@@ -128,7 +127,7 @@ public class AirportSimulationCore extends EventCore{
         this.isTakeUpBox1Available = true;
         this.isTakeUpBox2Available = true;
 
-        this.customers = new LinkedList<>();
+
         this.queue1 = new LinkedList<>();
         this.queue2 = new LinkedList<>();
         this.xrayQueue1 = new LinkedList<>();
@@ -176,9 +175,7 @@ public class AirportSimulationCore extends EventCore{
         this.metalicQueue2.clear();
         this.outputQueue1.clear();
         this.outputQueue2.clear();
-        if (this.customers != null) {
-            this.customers.clear();
-        }
+
 
         Customer firstCustomer = new Customer(0, this.boxCountGen.sample());
         this.planEvent(new ArrivalAP(0, this, firstCustomer));
@@ -249,10 +246,6 @@ public class AirportSimulationCore extends EventCore{
 
     public TriangularDist getPersonalCheckTimeGen() {
         return personalCheckTimeGen;
-    }
-
-    public Iterable<Customer> getCustomers() {
-        return customers;
     }
 
     public DiscreteEmpiricDist getBoxCountGen() {

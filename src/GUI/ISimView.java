@@ -27,4 +27,5 @@ public interface ISimView {
 
     // Dynamická aktualizácia grafiky pri zmene veľkosti pásov
     void updateProgressBarLimits(int inputBeltMax, int outputBeltMax);
+    double getSimStep();
 }

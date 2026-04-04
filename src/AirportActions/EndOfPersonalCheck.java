@@ -14,13 +14,12 @@ public class EndOfPersonalCheck extends EventSimulation {
     public void execute() {
         AirportSimulationCore simCore = (AirportSimulationCore) eventCore;
 
-        //simCore.log("Zákazník #" + customer.getId() + " → osobná prehliadka skončila");
+        this.eventCore.log(Core.SimLog.LogType.PERSONAL_CHECK_END, this.customer.getId());
 
         // 1. UVOĽNENIE DETEKTORA (keďže EndMetalCheck ho pri pípnutí nechal obsadený)
         Customer next = simCore.popFromMetalicQueue(this.customer);
         if (next != null) {
             simCore.planEvent(new StartMetalCheck(this.getTime(), simCore, next));
-            //simCore.log("Zákazník #" + next.getId() + " → nastupuje na uvoľnený detektor");
         } else {
             simCore.setMetalicAvailable(this.customer, true);
         }
@@ -29,7 +28,7 @@ public class EndOfPersonalCheck extends EventSimulation {
         if (this.customer.getTotalBoxesAtStart() == 0) {
             // Zákazník nemá prepravky -> definitívne odchádza zo systému
             simCore.recordSystemTime(this.customer);
-            //simCore.log("Zákazník #" + customer.getId() + " → odchádza z letiska (0 boxov)");
+            this.eventCore.log(Core.SimLog.LogType.DEPARTURE, this.customer.getId());
         } else {
             // Zákazník má prepravky -> ide k výstupnému pásu
             if (simCore.isTakeUpBoxAvailable(this.customer)) {
@@ -39,7 +38,7 @@ public class EndOfPersonalCheck extends EventSimulation {
             } else {
                 // Musí sa postaviť do radu čakajúcich na prístup k pásu
                 simCore.addCustomerToOutputQueue(this.customer);
-                //simCore.log("Zákazník #" + customer.getId() + " → čaká v rade na odber prepraviek");
+                this.eventCore.log(Core.SimLog.LogType.OUTPUT_QUEUE_WAIT, this.customer.getId());
             }
         }
     }

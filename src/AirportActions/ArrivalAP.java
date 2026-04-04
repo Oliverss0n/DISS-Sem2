@@ -2,6 +2,7 @@ package AirportActions;
 
 import Core.AirportSimulationCore;
 import Core.EventCore;
+import Core.SimLog;
 import Event.Customer;
 import Event.EventSimulation;
 
@@ -50,6 +51,6 @@ public class ArrivalAP extends EventSimulation {
             simCore.addCustomerToInitQueue(this.customer);
         }
 
-            //this.eventCore.log("Zákazník #" + customer.getId() + " prišiel → linka " + customer.getAssignedLine());
+        this.eventCore.log(SimLog.LogType.ARRIVAL, customer.getId(), customer.getAssignedLine());
     }
 }

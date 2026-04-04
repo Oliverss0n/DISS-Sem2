@@ -4,7 +4,6 @@ import Core.AirportSimulationCore;
 import Core.EventCore;
 import Event.Box;
 import Event.Customer;
-import Event.EndOfService;
 import Event.EventSimulation;
 
 public class StartXray extends EventSimulation {
@@ -21,6 +20,7 @@ public class StartXray extends EventSimulation {
         AirportSimulationCore simCore = (AirportSimulationCore) eventCore;
         double endTime = this.getTime() + simCore.getXrayGen().sample();
         simCore.planEvent(new EndXray(endTime, simCore, this.customer, this.box));
-        //simCore.log("Zákazník #" + customer.getId() + " prepravka → xray začal");
+
+        this.eventCore.log(Core.SimLog.LogType.XRAY_START, this.customer.getId());
     }
 }

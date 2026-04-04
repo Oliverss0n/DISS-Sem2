@@ -28,7 +28,9 @@ public abstract class EventCore extends MonteCarloCore {
     private boolean isPaused;
     protected EventSleep sleepEvent;
 
-    private final LinkedList<String> logQueue = new LinkedList<>();
+    private final LinkedList<SimLog> logQueue = new LinkedList<>();
+
+    private double simStep = 0.5;
 
 
     public EventCore(double max) {
@@ -56,7 +58,7 @@ public abstract class EventCore extends MonteCarloCore {
         this.logQueue.clear();
 
         if (this.isVisualMode) {
-            this.sleepEvent = new EventSleep(this.currentTime, this, 0.5);
+            this.sleepEvent = new EventSleep(this.currentTime, this, this.simStep);
             this.planEvent(this.sleepEvent);
         } else {
             this.sleepEvent = null;
@@ -149,17 +151,18 @@ public abstract class EventCore extends MonteCarloCore {
         this.sleepEvent = sleepEvent;
     }
 
-    public void log(String message) {
-        if (this.isVisualMode) {
-            logQueue.add(String.format("[%8.2f] %s", currentTime, message));
+    public void setSimStep(double step) {
+        this.simStep = step;
+    }
+
+    public void log(SimLog.LogType type, Object... params) {
+        if (this.isVisualMode()) {
+            logQueue.add(new SimLog(currentTime, type, params));
         }
     }
 
-    public List<String> drainLogs() {
-        if (logQueue.isEmpty()) {
-            return new ArrayList<>();
-        }
-        List<String> copy = new ArrayList<>(logQueue);
+    public List<SimLog> drainLogs() {
+        List<SimLog> copy = new ArrayList<>(logQueue);
         logQueue.clear();
         return copy;
     }

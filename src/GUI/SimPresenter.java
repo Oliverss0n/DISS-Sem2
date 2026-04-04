@@ -26,6 +26,8 @@ public class SimPresenter implements ISimDelegate {
     public void startSimulation() {
         core = new AirportSimulationCore(86400);
         core.registerDelegate(this);
+        double stepB = view.getSimStep();
+        core.setSimStep(stepB);
 
         // 1. Načítanie nastavení z GUI
         int reps = view.getReplicationsCount();
@@ -76,8 +78,25 @@ public class SimPresenter implements ISimDelegate {
         EventSleep.setGlobalSleepTime(calculateSleepTime(value));
     }
 
-    private long calculateSleepTime(int sliderValue) {
-        return (long) (1000 - (sliderValue * 10));
+    private long calculateSleepTime(int sliderIndex) {
+        // Multiplikátory rýchlosti
+        double[] mults = {0.1, 0.25, 0.5, 1.0, 2.0, 5.0, 10.0, 25.0, 50.0, 100.0, 0.0};
+
+        // 1. Získame krok B z GUI hneď na začiatku
+        double simStepB = view.getSimStep();
+
+        // 2. Ak je index mimo rozsah, vrátime "normálnu" rýchlosť (1.0x) pre daný krok B
+        if (sliderIndex < 0 || sliderIndex >= mults.length) {
+            return (long) (simStepB * 1000.0);
+        }
+
+        double m = mults[sliderIndex];
+
+        // 3. MAX rýchlosť - žiadne čakanie
+        if (m == 0.0) return 0;
+
+        // 4. Výpočet pauzy (A) v milisekundách na základe B a m
+        return (long) ((simStepB / m) * 1000.0);
     }
 
     @Override
@@ -134,7 +153,11 @@ public class SimPresenter implements ISimDelegate {
             outC2 = mapCustomers(sim.getOutputCustomersQueue2());
             pb2 = new int[]{sim.getQueue2Size(), sim.getXrayQueue2Size(), sim.getMetalicQueue2Size(), sim.getOutputQueue2Size(), sim.getOutputCustomerQueue2()};
 
-            logs = sim.drainLogs(); // Normálne zavolanie bez synchronized
+            List<Core.SimLog> rawLogs = sim.drainLogs(); // Stiahneme surové dáta z jadra
+            logs = new ArrayList<>();
+            for (Core.SimLog logEntry : rawLogs) {
+                logs.add(formatLog(logEntry)); // Preložíme každý objekt na textovú vetu
+            }
         }
 
         final List<String[]> fInit1 = init1, fXray1 = xray1, fMetal1 = metal1, fOutB1 = outB1, fOutC1 = outC1;
@@ -174,5 +197,50 @@ public class SimPresenter implements ISimDelegate {
             res.add(new String[]{"Box " + b.getId(), "Zákazník #" + b.getOwner().getId()});
         }
         return res;
+    }
+    private String formatLog(Core.SimLog entry) {
+        String timePrefix = String.format("[%8.2f] ", entry.getTime());
+        Object[] p = entry.getParams(); // Parametre, ktoré sme poslali (napr. ID zákazníka)
+
+        switch (entry.getType()) {
+            case ARRIVAL:
+                return timePrefix + "Zákazník #" + p[0] + " prišiel → linka " + p[1];
+            case GIVE_BOX_START:
+                return timePrefix + "Zákazník #" + p[0] + " položil prepravku na pás";
+            case GIVE_BOX_WAIT:
+                return timePrefix + "Zákazník #" + p[0] + " - pás plný, čaká s prepravkou";
+            case GIVE_BOX_DONE:
+                return timePrefix + "Zákazník #" + p[0] + " odovzdal všetko → Metalcheck ihneď";
+            case GIVE_BOX_NEXT:
+                return timePrefix + "Uvoľnený vstup → nastupuje zákazník #" + p[0];
+            case XRAY_START:
+                return timePrefix + "Zákazník #" + p[0] + " prepravka → xray začal";
+            case XRAY_END:
+                return timePrefix + "Zákazník #" + p[0] + " prepravka → xray skončil";
+            case XRAY_WAIT_FULL_OUTPUT:
+                return timePrefix + "Výstupný pás plný → xray stojí prázdny a čaká na miesto";
+            case METAL_CHECK_START:
+                return timePrefix + "Zákazník #" + p[0] + " → metalcheck začal";
+            case METAL_CHECK_FAIL:
+                return timePrefix + "Zákazník #" + p[0] + " → FAIL (pípnutie) → osobná prehliadka";
+            case METAL_CHECK_WAIT:
+                return timePrefix + "Zákazník #" + p[0] + " odovzdal všetko → čaká na Metalcheck";
+            case PERSONAL_CHECK_START:
+                return timePrefix + "Zákazník #" + p[0] + " → osobná prehliadka začala";
+            case PERSONAL_CHECK_END:
+                return timePrefix + "Zákazník #" + p[0] + " → osobná prehliadka skončila";
+            case PICKUP_BOX:
+                return timePrefix + "Zákazník #" + p[0] + " odobral prepravku z pásu";
+            case DEPARTURE:
+                return timePrefix + "Zákazník #" + p[0] + " → má všetko a odchádza";
+            case OUTPUT_QUEUE_WAIT:
+                return timePrefix + "Zákazník #" + p[0] + " → čaká v rade na prístup k výstupnému pásu";
+            case BOX_TO_OUTPUT_BELT:
+                return timePrefix + "Zákazník #" + p[0] + " prepravka → dorazila na výstupný pás";
+            case OUTPUT_BLOCK_WAIT:
+                return timePrefix + "Zákazník #" + p[0] + " blokuje výstup a čaká na svoju prepravku";
+            default:
+                return timePrefix + "Neznáma udalosť: " + entry.getType();
+        }
     }
 }

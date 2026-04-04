@@ -15,8 +15,9 @@ public class MainGUI extends JFrame implements ISimView {
     private JButton btnPause, btnStart, btnStop;
     private JCheckBox cbVisualMode;
     private JLabel lblSimTime, lblReplications, lblAvgWait, lblServed, lblInitQueue, lblOutputQueue;
-    // Namiesto JSpinner použijeme JTextField
+    private JLabel lblSpeedDisplay; // Nový štítok pre výpis rýchlosti
     private JTextField tfReplications, tfInputBelt, tfOutputBelt;
+    private JTextField tfSimStep;
     private JTextArea taLog;
     private JPanel visualPanel;
 
@@ -26,6 +27,9 @@ public class MainGUI extends JFrame implements ISimView {
 
     private DefaultTableModel tmInit2, tmXray2, tmMetalic2, tmOutputBox2, tmOutputCustomer2;
     private JProgressBar pbInit2, pbXray2, pbMetalic2, pbOutputBox2, pbOutputCustomer2;
+
+    // Pole textov pre slider
+    private final String[] speedLabels = {"0.1x", "0.25x", "0.5x", "1.0x", "2x", "5x", "10x", "25x", "50x", "100x", "MAX"};
 
     public MainGUI() {
         setTitle("Airport Security Simulation - MVP");
@@ -63,9 +67,21 @@ public class MainGUI extends JFrame implements ISimView {
         btnPause.setEnabled(false);
 
         cbVisualMode = new JCheckBox("Vizuálny režim");
-        speedSlider = new JSlider(1, 100, 50);
+
+        // Slider má teraz len 11 krokov (indexy 0 až 10). Predvolený je index 3 (čo je 1.0x rýchlosť)
+        speedSlider = new JSlider(0, speedLabels.length - 1, 3);
         speedSlider.setEnabled(false);
         speedSlider.setPreferredSize(new Dimension(150, 25));
+
+        lblSpeedDisplay = new JLabel(speedLabels[3], SwingConstants.CENTER);
+        lblSpeedDisplay.setFont(new Font("SansSerif", Font.BOLD, 12));
+        lblSpeedDisplay.setForeground(Color.BLUE);
+
+        // Panel na zoskupenie slidera a jeho popisku pod neho
+        JPanel speedPanel = new JPanel(new BorderLayout());
+        speedPanel.add(new JLabel(" Rýchlosť:"), BorderLayout.WEST);
+        speedPanel.add(speedSlider, BorderLayout.CENTER);
+        speedPanel.add(lblSpeedDisplay, BorderLayout.SOUTH);
 
         lblSimTime = new JLabel("Čas: 0.00s");
         lblSimTime.setFont(new Font("Monospaced", Font.BOLD, 14));
@@ -73,7 +89,12 @@ public class MainGUI extends JFrame implements ISimView {
         btnStart.addActionListener(e -> { if(presenter != null) presenter.startSimulation(); });
         btnStop.addActionListener(e -> { if(presenter != null) presenter.stopSimulation(); });
         btnPause.addActionListener(e -> { if(presenter != null) presenter.pauseSimulation(); });
-        speedSlider.addChangeListener(e -> { if(presenter != null) presenter.speedChanged(speedSlider.getValue()); });
+
+        speedSlider.addChangeListener(e -> {
+            lblSpeedDisplay.setText(speedLabels[speedSlider.getValue()]);
+            if(presenter != null) presenter.speedChanged(speedSlider.getValue());
+        });
+
         cbVisualMode.addActionListener(e -> {
             boolean visual = cbVisualMode.isSelected();
             speedSlider.setEnabled(visual);
@@ -86,7 +107,8 @@ public class MainGUI extends JFrame implements ISimView {
         topPanel.add(btnStart); topPanel.add(btnStop); topPanel.add(btnPause);
         topPanel.add(Box.createHorizontalStrut(15));
         topPanel.add(cbVisualMode);
-        topPanel.add(new JLabel(" Rýchlosť:")); topPanel.add(speedSlider);
+        topPanel.add(Box.createHorizontalStrut(15));
+        topPanel.add(speedPanel); // Pridáme náš nový zgrupovaný panel
         topPanel.add(Box.createHorizontalStrut(25));
         topPanel.add(lblSimTime);
 
@@ -106,6 +128,10 @@ public class MainGUI extends JFrame implements ISimView {
 
         mainWrapper.add(topPanel);
         mainWrapper.add(bottomPanel);
+
+        tfSimStep = new JTextField("0.5", 3);
+        bottomPanel.add(new JLabel("Vizualny krok (par. B z cvika):"));
+        bottomPanel.add(tfSimStep);
 
         return mainWrapper;
     }
@@ -219,6 +245,15 @@ public class MainGUI extends JFrame implements ISimView {
         }
     }
 
+    @Override
+    public double getSimStep() {
+        try {
+            return Double.parseDouble(tfSimStep.getText().trim());
+        } catch (Exception e) {
+            return 0.5; // Predvolená hodnota pri chybe
+        }
+    }
+
     private void fillTable(DefaultTableModel tm, List<String[]> rows) {
         tm.setRowCount(0);
         if (rows != null) {
@@ -231,8 +266,6 @@ public class MainGUI extends JFrame implements ISimView {
         pb.setString(val + " / " + pb.getMaximum());
         pb.setForeground(val >= pb.getMaximum() ? Color.RED : new Color(0, 120, 0));
     }
-
-    // ================= CHÝBAJÚCE METÓDY PRE ZOSTAVENIE (ZOSTANÚ ROVNAKÉ) =================
 
     private JPanel buildVisualPanel() {
         JPanel main = new JPanel(new BorderLayout(5, 5));
