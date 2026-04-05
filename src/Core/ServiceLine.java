@@ -2,7 +2,6 @@ package Core;
 
 import Event.Box;
 import Event.Customer;
-
 import java.util.LinkedList;
 
 public class ServiceLine {
@@ -21,9 +20,18 @@ public class ServiceLine {
     public Customer waitingForBox = null;
 
     public void clear() {
-        initQueue.clear(); xrayQueue.clear(); metalicQueue.clear();
-        outputBoxQueue.clear(); outputCustomerQueue.clear();
-        isGiveBoxAvailable = isMetalCheckAvailable = isBoxCheckAvailable = isTakeUpBoxAvailable = true;
-        waitingOnGiveBox = waitingForBox = null;
+        initQueue.clear();
+        xrayQueue.clear();
+        metalicQueue.clear();
+        outputBoxQueue.clear();
+        outputCustomerQueue.clear();
+
+        isGiveBoxAvailable = true;
+        isMetalCheckAvailable = true;
+        isBoxCheckAvailable = true;
+        isTakeUpBoxAvailable = true;
+
+        waitingOnGiveBox = null;
+        waitingForBox = null;
     }
 }

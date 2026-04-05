@@ -23,7 +23,7 @@ public abstract class EventCore extends MonteCarloCore {
 
     protected PriorityQueue<Event> events;
     protected double currentTime;
-    private double maxTime;
+    protected double maxTime;
 
     private boolean isPaused;
     protected EventSleep sleepEvent;

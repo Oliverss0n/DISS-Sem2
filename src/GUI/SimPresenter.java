@@ -13,6 +13,10 @@ import java.util.LinkedList;
 import java.util.List;
 import java.util.stream.Collectors;
 
+import java.io.FileWriter;
+import java.io.PrintWriter;
+import java.io.IOException;
+
 public class SimPresenter implements ISimDelegate {
 
     private ISimView view;
@@ -110,9 +114,21 @@ public class SimPresenter implements ISimDelegate {
     }
 
     private void forceRefresh(AirportSimulationCore sim, boolean isFinal) {
+
+        double curWait = sim.getCurrentAvgSystemTime();
+        double curInitQ = sim.getCurrentInitQueueLen();
+        double curOutQ = sim.getCurrentOutputQueueLen();
+        int curServed = sim.getServedCustomersCount();
+
+        double globWait = sim.getAvgSystemTime();
+        double ciLow = sim.getSystemTimeCILower();
+        double ciHigh = sim.getSystemTimeCIUpper();
+        double globInitQ = sim.getGlobalAvgInitQueueLen();
+        int completedReps = sim.getCompletedReplications();
+
         double time = sim.getCurrentTime();
         int reps = sim.getCompletedReplications();
-        double wait = sim.getAvgWaitTime();
+        double wait = sim.getAvgSystemTime();
 
         int served;
         double initLen;
@@ -166,8 +182,12 @@ public class SimPresenter implements ISimDelegate {
         final List<String> fLogs = logs;
 
         SwingUtilities.invokeLater(() -> {
-            view.updateGlobalStats(time, reps, wait, served, initLen, outLen);
+            // Globálne štatistiky posielame vždy (aj v turbe, aj vo vizuále)
+            view.updateGlobalStats(globWait, ciLow, ciHigh, globInitQ, completedReps, time);
+
             if (visual) {
+                // Priebežné štatistiky posielame len vo vizuále
+                view.updateCurrentRepStats(curWait, curInitQ, curOutQ, curServed);
                 view.updateLine1(fInit1, fXray1, fMetal1, fOutB1, fOutC1, fPb1);
                 view.updateLine2(fInit2, fXray2, fMetal2, fOutB2, fOutC2, fPb2);
                 if (fLogs != null && !fLogs.isEmpty()) view.appendLogs(fLogs);
@@ -242,5 +262,123 @@ public class SimPresenter implements ISimDelegate {
             default:
                 return timePrefix + "Neznáma udalosť: " + entry.getType();
         }
+    }
+
+    public void runGraphExperiment() {
+        // Načítanie vstupov od používateľa
+        int targetCapacity = view.getTargetCapacity();
+        int points = view.getGraphPointsCount();
+        int replications = view.getGraphReplications();
+
+        // Výpočet hraničných hodnôt (-10% a +10%)
+        double minCap = targetCapacity * 0.9;
+        double maxCap = targetCapacity * 1.1;
+
+        // Výpočet kroku medzi bodmi
+        double step = (points > 1) ? (maxCap - minCap) / (points - 1) : 0;
+
+        // Vyčistenie starého grafu
+        view.clearGraph();
+        view.setControlsRunning(true);
+
+        // Spustenie vo vedľajšom vlákne, aby nezamrzlo GUI
+        new Thread(() -> {
+            System.out.println("Začínam vykresľovať graf...");
+
+            for (int i = 0; i < points; i++) {
+                int currentCapacity = (int) Math.round(minCap + (i * step));
+
+                // Inicializácia čistého jadra pre túto kapacitu
+                AirportSimulationCore graphCore = new AirportSimulationCore(86400); // 1 deň = 86400 sekúnd
+                graphCore.setVisualMode(false); // Turbo režim
+                graphCore.setMaxInputBeltSize(view.getInputBeltSize());
+                graphCore.setMaxOutputBeltSize(view.getOutputBeltSize());
+                graphCore.setDailyCapacity(currentCapacity);
+
+                // Spustenie replikácií
+                graphCore.runSimulation(replications);
+
+                // Získanie výsledkov
+                double avgTime = graphCore.getAvgSystemTime();
+                double avgOutQ = graphCore.getGlobalAvgOutputQueueLen();
+                double avgInitQ = graphCore.getGlobalAvgInitQueueLen();
+
+                // Vykreslenie bodu do grafu (cez SwingUtilities kvôli bezpečnosti vlakien)
+                SwingUtilities.invokeLater(() -> {
+                    view.addGraphPoint(currentCapacity, avgTime, avgOutQ, avgInitQ);
+                });
+
+                System.out.println("Bod " + (i+1) + "/" + points + " vypočítaný (Kapacita: " + currentCapacity + ")");
+            }
+
+            System.out.println("Graf kompletne vykreslený.");
+            SwingUtilities.invokeLater(() -> view.setControlsRunning(false));
+
+        }).start();
+    }
+
+    public void runExperiments() {
+        // Zakážeme ovládanie počas exportu
+        view.setControlsRunning(true);
+
+        new Thread(() -> {
+            // Počiatočné nastavenia experimentu
+            int startCapacity = 4000;
+            int endCapacity = 8000;
+            int step = 200;
+            int replicationsPerStep = 500; // Koľkokrát overíme každú kapacitu
+
+            String filename = "citlivostna_analyza.csv";
+
+            try (PrintWriter writer = new PrintWriter(new FileWriter(filename))) {
+                // Hlavička CSV (používame bodkočiarku, aby to európsky Excel hneď rozdelil do stĺpcov)
+                writer.println("Kapacita (osob/den);Cas v systeme (min);Rad na batozinu (osoby);Rad na prehliadku (osoby)");
+
+                System.out.println("Začínam citlivostnú analýzu...");
+
+                for (int cap = startCapacity; cap <= endCapacity; cap += step) {
+                    // Vytvoríme čisté jadro pre danú kapacitu
+                    AirportSimulationCore expCore = new AirportSimulationCore(86400);
+                    expCore.setVisualMode(false); // Turbo režim
+                    expCore.setMaxInputBeltSize(view.getInputBeltSize());
+                    expCore.setMaxOutputBeltSize(view.getOutputBeltSize());
+
+                    // Nastavíme, akú kapacitu ideme testovať
+                    expCore.setDailyCapacity(cap);
+
+                    // Spustíme simuláciu (napr. 500 replikácií)
+                    expCore.runSimulation(replicationsPerStep);
+
+                    // Získame globálne výsledky
+                    double avgTime = expCore.getAvgSystemTime();
+                    double avgOutQueue = expCore.getGlobalAvgOutputQueueLen();
+                    double avgInitQueue = expCore.getGlobalAvgInitQueueLen();
+
+                    // Dáme to do formátu s čiarkami (pre európsky Excel sú desatinné miesta s čiarkou lepšie)
+                    String line = String.format("%d;%.2f;%.2f;%.2f", cap, avgTime, avgOutQueue, avgInitQueue)
+                            .replace('.', ',');
+
+                    // Zápis do súboru
+                    writer.println(line);
+                    System.out.println("Otestovaná kapacita: " + cap + " -> Hotovo.");
+                }
+
+                System.out.println("Export úspešný: " + filename);
+                SwingUtilities.invokeLater(() -> {
+                    javax.swing.JOptionPane.showMessageDialog(null,
+                            "Export do CSV bol úspešne dokončený!\nSúbor: " + filename);
+                });
+
+            } catch (IOException e) {
+                e.printStackTrace();
+                SwingUtilities.invokeLater(() -> {
+                    javax.swing.JOptionPane.showMessageDialog(null,
+                            "Chyba pri zápise CSV: " + e.getMessage());
+                });
+            } finally {
+                // Po dokončení odomkneme GUI
+                SwingUtilities.invokeLater(() -> view.setControlsRunning(false));
+            }
+        }).start();
     }
 }

@@ -5,6 +5,15 @@ import javax.swing.border.TitledBorder;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
 import java.util.List;
+import org.jfree.chart.ChartFactory;
+import org.jfree.chart.ChartPanel;
+import org.jfree.chart.JFreeChart;
+import org.jfree.chart.plot.PlotOrientation;
+import org.jfree.chart.plot.XYPlot;
+import org.jfree.chart.renderer.xy.XYLineAndShapeRenderer;
+import org.jfree.data.xy.XYSeries;
+import org.jfree.data.xy.XYSeriesCollection;
+import org.jfree.chart.axis.NumberAxis;
 
 public class MainGUI extends JFrame implements ISimView {
 
@@ -31,23 +40,128 @@ public class MainGUI extends JFrame implements ISimView {
     // Pole textov pre slider
     private final String[] speedLabels = {"0.1x", "0.25x", "0.5x", "1.0x", "2x", "5x", "10x", "25x", "50x", "100x", "MAX"};
 
+
+    // Nové atribúty v MainGUI
+    private JLabel lblCurSystemTime;
+    private JLabel lblCurInitQueue;
+    private JLabel lblCurOutputQueue;
+    private JLabel lblCurServed;
+
+    // Atribúty pre globálne štatistiky (tie už asi máš)
+    private JLabel lblGlobSystemTime;
+    private JLabel lblGlobSystemTimeCI; // Pre interval spoľahlivosti
+    private JLabel lblGlobInitQueue;
+    private JButton btnExperiment;
+
+    //graf:
+
+    private JTextField tfTargetCapacity, tfGraphPoints, tfGraphReplications;
+    private JButton btnDrawGraph;
+    private XYSeries seriesTime, seriesOutQ, seriesInitQ;
+
     public MainGUI() {
         setTitle("Airport Security Simulation - MVP");
         setDefaultCloseOperation(EXIT_ON_CLOSE);
         setSize(1350, 900);
-        setLayout(new BorderLayout(10, 10));
 
-        add(buildControlPanel(), BorderLayout.NORTH);
+        // Vytvorenie záložiek
+        JTabbedPane tabbedPane = new JTabbedPane();
+
+        // --- ZÁLOŽKA 1: Pôvodná simulácia ---
+        JPanel tabSimulation = new JPanel(new BorderLayout(10, 10));
+        tabSimulation.add(buildControlPanel(), BorderLayout.NORTH);
 
         JPanel centerWrapper = new JPanel(new BorderLayout());
         centerWrapper.add(buildStatsPanel(), BorderLayout.NORTH);
-
         visualPanel = buildVisualPanel();
         visualPanel.setVisible(false);
         centerWrapper.add(visualPanel, BorderLayout.CENTER);
 
-        add(centerWrapper, BorderLayout.CENTER);
+        tabSimulation.add(centerWrapper, BorderLayout.CENTER);
+
+        // --- ZÁLOŽKA 2: Graf závislosti ---
+        JPanel tabGraph = buildGraphTab();
+
+        // Pridanie do okna
+        tabbedPane.addTab("Beh simulácie", tabSimulation);
+        tabbedPane.addTab("Grafická závislosť (Citlivosť)", tabGraph);
+
+        add(tabbedPane);
         setVisible(true);
+    }
+
+    private JPanel buildGraphTab() {
+        JPanel panel = new JPanel(new BorderLayout(10, 10));
+
+        // Horný ovládací panel grafu
+        JPanel topPanel = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        topPanel.setBorder(BorderFactory.createTitledBorder("Nastavenia grafu (-10% až +10%)"));
+
+        tfTargetCapacity = new JTextField("1000", 6);
+        tfGraphPoints = new JTextField("5", 4);
+        tfGraphReplications = new JTextField("100", 6);
+        btnDrawGraph = new JButton("Vykresliť graf");
+
+        topPanel.add(new JLabel("Cieľová kapacita:")); topPanel.add(tfTargetCapacity);
+        topPanel.add(Box.createHorizontalStrut(15));
+        topPanel.add(new JLabel("Počet bodov:")); topPanel.add(tfGraphPoints);
+        topPanel.add(Box.createHorizontalStrut(15));
+        topPanel.add(new JLabel("Replikácie na bod:")); topPanel.add(tfGraphReplications);
+        topPanel.add(Box.createHorizontalStrut(15));
+        topPanel.add(btnDrawGraph);
+
+        btnDrawGraph.addActionListener(e -> {
+            if (presenter != null) presenter.runGraphExperiment();
+        });
+
+        panel.add(topPanel, BorderLayout.NORTH);
+
+        // Vytvorenie JFreeChart
+        seriesTime = new XYSeries("Čas v systéme (min)");
+        seriesOutQ = new XYSeries("Rad na batožinu (osoby)");
+        seriesInitQ = new XYSeries("Rad pred RTG (osoby)");
+
+        XYSeriesCollection dataset = new XYSeriesCollection();
+        dataset.addSeries(seriesTime);
+        //dataset.addSeries(seriesOutQ);
+        //dataset.addSeries(seriesInitQ);
+
+        JFreeChart chart = ChartFactory.createXYLineChart(
+                "Citlivosť systému na zmenu kapacity", // Titulok
+                "Kapacita (osoby/deň)", // X-os
+                "Čas na bezpečnostnej kontrole (min)", // <--- ZMENENÝ TEXT
+                dataset,
+                PlotOrientation.VERTICAL,
+                true, true, false
+        );
+
+        // Vylepšenie vzhľadu (aby tam boli bodky)
+        XYPlot plot = chart.getXYPlot();
+        XYLineAndShapeRenderer renderer = new XYLineAndShapeRenderer();
+        renderer.setSeriesPaint(0, Color.RED);
+        renderer.setSeriesPaint(1, Color.BLUE);
+        renderer.setSeriesPaint(2, Color.GREEN);
+        plot.setRenderer(renderer);
+        plot.setBackgroundPaint(Color.WHITE);
+        plot.setDomainGridlinePaint(Color.LIGHT_GRAY);
+        plot.setRangeGridlinePaint(Color.LIGHT_GRAY);
+
+        NumberAxis xAxis = (NumberAxis) plot.getDomainAxis();
+        xAxis.setAutoRange(true);
+        xAxis.setLowerMargin(0.01);
+        xAxis.setUpperMargin(0.01);
+
+        NumberAxis yAxis = (NumberAxis) plot.getRangeAxis();
+        yAxis.setAutoRange(true);
+        yAxis.setAutoRangeIncludesZero(false);
+        yAxis.setLowerMargin(0.01);
+        yAxis.setUpperMargin(0.01);
+
+
+        ChartPanel chartPanel = new ChartPanel(chart);
+        panel.add(chartPanel, BorderLayout.CENTER);
+
+        return panel;
     }
 
     @Override
@@ -65,7 +179,8 @@ public class MainGUI extends JFrame implements ISimView {
         btnPause = new JButton("Pauza");
         btnStop.setEnabled(false);
         btnPause.setEnabled(false);
-
+        btnExperiment = new JButton("Experimenty (CSV)");
+        btnExperiment.setBackground(new Color(230, 240, 255));
         cbVisualMode = new JCheckBox("Vizuálny režim");
 
         // Slider má teraz len 11 krokov (indexy 0 až 10). Predvolený je index 3 (čo je 1.0x rýchlosť)
@@ -89,6 +204,9 @@ public class MainGUI extends JFrame implements ISimView {
         btnStart.addActionListener(e -> { if(presenter != null) presenter.startSimulation(); });
         btnStop.addActionListener(e -> { if(presenter != null) presenter.stopSimulation(); });
         btnPause.addActionListener(e -> { if(presenter != null) presenter.pauseSimulation(); });
+        btnExperiment.addActionListener(e -> {
+            if(presenter != null) presenter.runExperiments();
+        });
 
         speedSlider.addChangeListener(e -> {
             lblSpeedDisplay.setText(speedLabels[speedSlider.getValue()]);
@@ -109,6 +227,10 @@ public class MainGUI extends JFrame implements ISimView {
         topPanel.add(cbVisualMode);
         topPanel.add(Box.createHorizontalStrut(15));
         topPanel.add(speedPanel); // Pridáme náš nový zgrupovaný panel
+        topPanel.add(Box.createHorizontalStrut(25));
+        topPanel.add(lblSimTime);
+        topPanel.add(Box.createHorizontalStrut(15));
+        topPanel.add(btnExperiment); // Pridanie tlačidla do riadku
         topPanel.add(Box.createHorizontalStrut(25));
         topPanel.add(lblSimTime);
 
@@ -137,21 +259,40 @@ public class MainGUI extends JFrame implements ISimView {
     }
 
     private JPanel buildStatsPanel() {
-        JPanel panel = new JPanel(new GridLayout(1, 5, 10, 0));
-        panel.setBorder(BorderFactory.createTitledBorder("Globálne štatistiky"));
+        JPanel wrapper = new JPanel(new GridLayout(1, 2, 20, 0)); // Rozdelíme na 2 polovice (Priebežné a Globálne)
 
-        lblReplications = new JLabel("Replikácie: 0", SwingConstants.CENTER);
-        lblAvgWait = new JLabel("Priem. čakanie: -", SwingConstants.CENTER);
-        lblServed = new JLabel("Vybavení cestujúci: -", SwingConstants.CENTER);
-        lblInitQueue = new JLabel("Rad pred RTG: -", SwingConstants.CENTER);
-        lblOutputQueue = new JLabel("Rad na výstupe: -", SwingConstants.CENTER);
+        // 1. POLOVICA - Priebežné štatistiky
+        JPanel curPanel = new JPanel(new GridLayout(4, 1));
+        curPanel.setBorder(BorderFactory.createTitledBorder("Priebežné štatistiky (Aktuálna 1 replikácia)"));
 
-        panel.add(lblReplications);
-        panel.add(lblServed);
-        panel.add(lblAvgWait);
-        panel.add(lblInitQueue);
-        panel.add(lblOutputQueue);
-        return panel;
+        lblCurSystemTime = new JLabel("Čas v systéme: -");
+        lblCurInitQueue = new JLabel("Rad pred RTG: -");
+        lblCurOutputQueue = new JLabel("Rad na výstupe: -");
+        lblCurServed = new JLabel("Vybavených: 0");
+
+        curPanel.add(lblCurSystemTime);
+        curPanel.add(lblCurInitQueue);
+        curPanel.add(lblCurOutputQueue);
+        curPanel.add(lblCurServed);
+
+        // 2. POLOVICA - Globálne štatistiky
+        JPanel globPanel = new JPanel(new GridLayout(4, 1));
+        globPanel.setBorder(BorderFactory.createTitledBorder("Globálne štatistiky (Všetky replikácie)"));
+
+        lblGlobSystemTime = new JLabel("Celkový priem. čas: -");
+        lblGlobSystemTimeCI = new JLabel("IS 95%: -");
+        lblGlobInitQueue = new JLabel("Celkový rad pred RTG: -");
+        lblReplications = new JLabel("Dokončené replikácie: 0");
+
+        globPanel.add(lblGlobSystemTime);
+        globPanel.add(lblGlobSystemTimeCI);
+        globPanel.add(lblGlobInitQueue);
+        globPanel.add(lblReplications);
+
+        wrapper.add(curPanel);
+        wrapper.add(globPanel);
+
+        return wrapper;
     }
 
     // ================= IMPLEMENTÁCIA ISimView =================
@@ -174,13 +315,43 @@ public class MainGUI extends JFrame implements ISimView {
 
     @Override
     public void updateGlobalStats(double time, int reps, double avgWait, int served, double initLen, double outLen) {
-        lblSimTime.setText(String.format("Čas: %.2f s", time));
-        lblReplications.setText("Replikácie: " + reps);
-        lblAvgWait.setText(String.format("Priem. čakanie: %.2f min", avgWait));
-        lblServed.setText("Vybavení: " + served);
-        lblInitQueue.setText(String.format("Rad pred RTG: %.2f", initLen));
-        lblOutputQueue.setText(String.format("Rad na výstupe: %.2f", outLen));
+
     }
+
+    @Override
+    public void updateGlobalStats(double avgSysTime, double ciLow, double ciHigh, double avgInitQ, int reps, double currentTime) {
+        lblGlobSystemTime.setText(String.format("Celkový priem. čas: %.2f min", avgSysTime));
+
+        // Ošetrenie pre prvú replikáciu, kedy je IS ešte NaN
+        if (Double.isNaN(ciLow) || Double.isNaN(ciHigh)) {
+            lblGlobSystemTimeCI.setText("IS 95%: počítam...");
+        } else {
+            lblGlobSystemTimeCI.setText(String.format("IS 95%%: <%.2f, %.2f>", ciLow, ciHigh));
+        }
+
+        lblGlobInitQueue.setText(String.format("Celkový rad pred RTG: %.2f osôb", avgInitQ));
+        lblReplications.setText("Dokončené replikácie: " + reps);
+        lblSimTime.setText(String.format("Čas: %.2f s", currentTime));
+    }
+
+    @Override public int getTargetCapacity() { return parseSafe(tfTargetCapacity.getText(), 1000); }
+    @Override public int getGraphPointsCount() { return Math.max(1, parseSafe(tfGraphPoints.getText(), 5)); }
+    @Override public int getGraphReplications() { return Math.max(1, parseSafe(tfGraphReplications.getText(), 100)); }
+
+    @Override
+    public void clearGraph() {
+        seriesTime.clear();
+        seriesOutQ.clear();
+        seriesInitQ.clear();
+    }
+
+    @Override
+    public void addGraphPoint(double capacity, double time, double outQ, double initQ) {
+        seriesTime.add(capacity, time);
+        seriesOutQ.add(capacity, outQ);
+        seriesInitQ.add(capacity, initQ);
+    }
+
 
     @Override
     public void updateLine1(List<String[]> initQ, List<String[]> xrayQ, List<String[]> metalQ, List<String[]> outBoxQ, List<String[]> outCustQ, int[] pbs) {
@@ -353,6 +524,14 @@ public class MainGUI extends JFrame implements ISimView {
         panel.add(rightPanel, BorderLayout.EAST);
         return panel;
     }
+
+    public void updateCurrentRepStats(double sysTime, double initQ, double outQ, int served) {
+        lblCurSystemTime.setText(String.format("Čas v systéme: %.2f min", sysTime));
+        lblCurInitQueue.setText(String.format("Rad pred RTG: %.2f osôb", initQ));
+        lblCurOutputQueue.setText(String.format("Rad na výstupe: %.2f osôb", outQ));
+        lblCurServed.setText("Vybavených: " + served);
+    }
+
 
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> {
