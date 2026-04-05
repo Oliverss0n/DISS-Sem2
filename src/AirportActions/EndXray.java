@@ -6,6 +6,8 @@ import Event.Box;
 import Event.Customer;
 import Event.EventSimulation;
 
+import java.util.List;
+
 public class EndXray extends EventSimulation {
     private Box box;
 
@@ -55,7 +57,13 @@ public class EndXray extends EventSimulation {
         // 2. SKÚSME SPUSTIŤ RÖNTGEN PRE ĎALŠIU PREPRAVKU
         simCore.setBoxCheckAvailable(this.customer, true); // Stroj je teraz fyzicky prázdny
 
-        Box nextBox = simCore.getBoxQueueByCustomer(this.customer).peek(); // IBA PEEK (pozeráme, neberieme)!
+        List<Box> bQueue = simCore.getBoxQueueByCustomer(this.customer);
+        Box nextBox = null;
+
+        if (!bQueue.isEmpty()) {
+            nextBox = bQueue.get(0); // Toto je ekvivalent k peek()
+        }
+
         if (nextBox != null) {
             if (!simCore.isOutputQueueFull(this.customer)) {
                 // Výstup má miesto, môžeme bezpečne skenovať

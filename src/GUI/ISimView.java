@@ -24,9 +24,9 @@ public interface ISimView {
     int getOutputBeltSize();
     void updateProgressBarLimits(int inputBeltMax, int outputBeltMax);
     double getSimStep();
-
     void updateCurrentRepStats(double sysTime, double initQ, double outQ, int served);
-    void updateGlobalStats(double avgSysTime, double ciLow, double ciHigh, double avgInitQ, int reps, double currentTime);
+    // Zmeň definíciu metódy na toto:
+    void updateGlobalStats(double avgSysTime, double ciLow, double ciHigh, double avgInitQ, double avgOutQ, int reps, double currentTime);
 
     int getTargetCapacity();
     int getGraphPointsCount();

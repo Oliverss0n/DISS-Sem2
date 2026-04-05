@@ -10,7 +10,9 @@ import Event.Customer;
 import Statistics.Stat;
 import Statistics.TimeStat;
 
+import java.util.Collections;
 import java.util.LinkedList;
+import java.util.List;
 import java.util.Random;
 
 public class AirportSimulationCore extends EventCore {
@@ -26,7 +28,7 @@ public class AirportSimulationCore extends EventCore {
     private DiscreteEmpiricDist chooseQueue;
 
     // Linka 1 = lines[0], Linka 2 = lines[1]
-    protected ServiceLine[] lines = new ServiceLine[]{new ServiceLine(), new ServiceLine()};
+    private ServiceLine[] lines = new ServiceLine[] { new ServiceLine(), new ServiceLine() };
 
     private int completedReplications = 0;
     private int maxOutputQueueSize = 5;
@@ -64,7 +66,7 @@ public class AirportSimulationCore extends EventCore {
         this.xrayGen = new ContinuousUniformDist(9, 46, genSeed);
 
         double[] personalProbs = {0.19, 0.81};
-        int[] personalMins = {1, 0}; //prezistit
+        int[] personalMins = {1, 0};
         int[] personalMaxes = {2, 1};
         this.personalCheckBool = new DiscreteEmpiricDist(personalProbs, personalMaxes, personalMins, genSeed);
 
@@ -84,7 +86,6 @@ public class AirportSimulationCore extends EventCore {
         this.systemTimeStat = new Stat();
         this.servedCustomersCount = 0;
 
-        // Elegantné prečistenie oboch liniek cez cyklus
         for (ServiceLine line : lines) {
             line.clear();
         }
@@ -127,7 +128,6 @@ public class AirportSimulationCore extends EventCore {
         systemTimeStat.add(timeInSystemMinutes);
     }
 
-    // --- POMOCNÁ METÓDA PRE PRÍSTUP K LINKE ---
     private ServiceLine getLine(Customer c) {
         return lines[c.getAssignedLine() - 1];
     }
@@ -135,8 +135,6 @@ public class AirportSimulationCore extends EventCore {
     private ServiceLine getLine(int lineId) {
         return lines[lineId - 1];
     }
-
-    // --- UNIVERZÁLNE METÓDY PRE ZÁKAZNÍKOV A BOXY ---
 
     public Customer popFromInitQueue(Customer c) {
         Customer popped = getLine(c).initQueue.poll();
@@ -165,7 +163,7 @@ public class AirportSimulationCore extends EventCore {
         getLine(c).isGiveBoxAvailable = available;
     }
 
-    public LinkedList<Box> getBoxQueueByCustomer(Customer c) {
+    public List<Box> getBoxQueueByCustomer(Customer c) {
         return getLine(c).xrayQueue;
     }
 
@@ -211,11 +209,7 @@ public class AirportSimulationCore extends EventCore {
         getLine(c).outputBoxQueue.add(box);
     }
 
-    public Box popFromOutputQueue(Customer c) {
-        return getLine(c).outputBoxQueue.poll();
-    }
-
-    public LinkedList<Box> getOutputQueueByCustomer(Customer c) {
+    public List<Box> getOutputQueueByCustomer(Customer c) {
         return getLine(c).outputBoxQueue;
     }
 
@@ -255,11 +249,6 @@ public class AirportSimulationCore extends EventCore {
         return b;
     }
 
-    public void addFirstToBoxQueue(Customer customer, Box box) {
-        getLine(customer).xrayQueue.addFirst(box);
-        updateXrayQueueStat();
-    }
-
     public void addCustomerToOutputQueue(Customer c) {
         getLine(c).outputCustomerQueue.add(c);
         updateOutputCustQueueStat();
@@ -270,7 +259,6 @@ public class AirportSimulationCore extends EventCore {
         updateOutputCustQueueStat();
     }
 
-    // --- ZJEDNODUŠENÉ AKTUALIZÁCIE ŠTATISTÍK CEZ CYKLUS ---
     private void updateInitQueueStat() {
         if (timeStatInitQueue != null) {
             int total = 0;
@@ -301,9 +289,7 @@ public class AirportSimulationCore extends EventCore {
         }
     }
 
-    // --- ZÁKLADNÉ GETTERY PRE SIMULÁCIU ---
     public ExponentialDist getArrivalGen() { return arrivalGen; }
-    public Random getGenSeed() { return genSeed; }
     public TriangularDist getPersonalCheckTimeGen() { return personalCheckTimeGen; }
     public DiscreteEmpiricDist getBoxCountGen() { return boxCountGen; }
     public ContinuousUniformDist getXrayGen() { return xrayGen; }
@@ -328,19 +314,18 @@ public class AirportSimulationCore extends EventCore {
     public void setMaxOutputBeltSize(int size) { this.maxOutputQueueSize = size; }
 
     // =========================================================================
-    // LEGACY GETTERY (Ponechané výlučne kvôli kompatibilite s GUI Presenterom)
-    // Tieto gettery len preposielajú dáta z poľa lines, aby si nemusel prepísať GUI.
+    // LEGACY GETTERY S DEFENVZÍVNYM ZAPUZDRENÍM (Collections.unmodifiableList)
     // =========================================================================
-    public LinkedList<Customer> getQueue1() { return lines[0].initQueue; }
-    public LinkedList<Customer> getQueue2() { return lines[1].initQueue; }
-    public LinkedList<Box> getXrayQueue1() { return lines[0].xrayQueue; }
-    public LinkedList<Box> getXrayQueue2() { return lines[1].xrayQueue; }
-    public LinkedList<Customer> getMetalicQueue1() { return lines[0].metalicQueue; }
-    public LinkedList<Customer> getMetalicQueue2() { return lines[1].metalicQueue; }
-    public LinkedList<Box> getOutputBoxQueue1() { return lines[0].outputBoxQueue; }
-    public LinkedList<Box> getOutputBoxQueue2() { return lines[1].outputBoxQueue; }
-    public LinkedList<Customer> getOutputCustomersQueue1() { return lines[0].outputCustomerQueue; }
-    public LinkedList<Customer> getOutputCustomersQueue2() { return lines[1].outputCustomerQueue; }
+    public List<Customer> getQueue1() { return Collections.unmodifiableList(lines[0].initQueue); }
+    public List<Customer> getQueue2() { return Collections.unmodifiableList(lines[1].initQueue); }
+    public List<Box> getXrayQueue1() { return Collections.unmodifiableList(lines[0].xrayQueue); }
+    public List<Box> getXrayQueue2() { return Collections.unmodifiableList(lines[1].xrayQueue); }
+    public List<Customer> getMetalicQueue1() { return Collections.unmodifiableList(lines[0].metalicQueue); }
+    public List<Customer> getMetalicQueue2() { return Collections.unmodifiableList(lines[1].metalicQueue); }
+    public List<Box> getOutputBoxQueue1() { return Collections.unmodifiableList(lines[0].outputBoxQueue); }
+    public List<Box> getOutputBoxQueue2() { return Collections.unmodifiableList(lines[1].outputBoxQueue); }
+    public List<Customer> getOutputCustomersQueue1() { return Collections.unmodifiableList(lines[0].outputCustomerQueue); }
+    public List<Customer> getOutputCustomersQueue2() { return Collections.unmodifiableList(lines[1].outputCustomerQueue); }
 
     public int getQueue1Size() { return lines[0].initQueue.size(); }
     public int getQueue2Size() { return lines[1].initQueue.size(); }
@@ -357,12 +342,9 @@ public class AirportSimulationCore extends EventCore {
         return systemTimeStat != null ? systemTimeStat.getMean() : 0.0;
     }
 
-    // Nová metóda na nastavenie dennej kapacity
     public void setDailyCapacity(int expectedPassengersPerDay) {
         if (expectedPassengersPerDay > 0) {
-            // Vypočíta priemerný čas medzi príchodmi v sekundách (maxTime / počet ľudí)
             this.arrivalMean = this.maxTime / expectedPassengersPerDay;
         }
     }
-
 }

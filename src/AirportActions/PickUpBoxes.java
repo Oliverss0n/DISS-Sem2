@@ -7,6 +7,7 @@ import Event.Customer;
 import Event.EventSimulation;
 
 import java.util.LinkedList;
+import java.util.List;
 
 public class PickUpBoxes extends EventSimulation {
     public PickUpBoxes(double time, EventCore eventcore, Customer customer) {
@@ -35,12 +36,18 @@ public class PickUpBoxes extends EventSimulation {
 
         // 2. POKUS O ODOBRANIE JEDNEJ PREPRAVKY
         // Zákazník prehľadá pás a zoberie IBA svoju prepravku
-        LinkedList<Box> outQueue = simCore.getOutputQueueByCustomer(this.customer);
+
+        // Získame rad prepraviek na výstupe
+        List<Box> outQueue = simCore.getOutputQueueByCustomer(this.customer);
         Box box = null;
-        for (Box b : outQueue) {
-            if (b.getOwner().getId() == this.customer.getId()) {
-                box = b;
-                break;
+
+        // Overíme, či tam vôbec nejaká prepravka je
+        if (!outQueue.isEmpty()) {
+            Box firstBox = outQueue.get(0); // Pozrieme sa na prvú prepravku
+
+            // Pre istotu (defenzívne) overíme, či je naozaj jeho
+            if (firstBox.getOwner().getId() == this.customer.getId()) {
+                box = firstBox;
             }
         }
 

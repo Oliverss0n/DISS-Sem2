@@ -45,7 +45,7 @@ public class Stat {
     private double getTValue() {
         if (count <= 1) return 0;
 
-        int df = count - 1;
+        int df = count - 1; //stupen volnosti
 
         if (df < T_VALUES.length) {
             return T_VALUES[df];

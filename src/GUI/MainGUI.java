@@ -36,6 +36,7 @@ public class MainGUI extends JFrame implements ISimView {
 
     private DefaultTableModel tmInit2, tmXray2, tmMetalic2, tmOutputBox2, tmOutputCustomer2;
     private JProgressBar pbInit2, pbXray2, pbMetalic2, pbOutputBox2, pbOutputCustomer2;
+    private JLabel lblGlobOutputQueue;
 
     // Pole textov pre slider
     private final String[] speedLabels = {"0.1x", "0.25x", "0.5x", "1.0x", "2x", "5x", "10x", "25x", "50x", "100x", "MAX"};
@@ -276,17 +277,19 @@ public class MainGUI extends JFrame implements ISimView {
         curPanel.add(lblCurServed);
 
         // 2. POLOVICA - Globálne štatistiky
-        JPanel globPanel = new JPanel(new GridLayout(4, 1));
+        JPanel globPanel = new JPanel(new GridLayout(5, 1));
         globPanel.setBorder(BorderFactory.createTitledBorder("Globálne štatistiky (Všetky replikácie)"));
 
         lblGlobSystemTime = new JLabel("Celkový priem. čas: -");
         lblGlobSystemTimeCI = new JLabel("IS 95%: -");
         lblGlobInitQueue = new JLabel("Celkový rad pred RTG: -");
+        lblGlobOutputQueue = new JLabel("Celkový rad na výstupe: -");
         lblReplications = new JLabel("Dokončené replikácie: 0");
 
         globPanel.add(lblGlobSystemTime);
         globPanel.add(lblGlobSystemTimeCI);
         globPanel.add(lblGlobInitQueue);
+        globPanel.add(lblGlobOutputQueue);
         globPanel.add(lblReplications);
 
         wrapper.add(curPanel);
@@ -319,10 +322,9 @@ public class MainGUI extends JFrame implements ISimView {
     }
 
     @Override
-    public void updateGlobalStats(double avgSysTime, double ciLow, double ciHigh, double avgInitQ, int reps, double currentTime) {
+    public void updateGlobalStats(double avgSysTime, double ciLow, double ciHigh, double avgInitQ, double avgOutQ, int reps, double currentTime) {
         lblGlobSystemTime.setText(String.format("Celkový priem. čas: %.2f min", avgSysTime));
 
-        // Ošetrenie pre prvú replikáciu, kedy je IS ešte NaN
         if (Double.isNaN(ciLow) || Double.isNaN(ciHigh)) {
             lblGlobSystemTimeCI.setText("IS 95%: počítam...");
         } else {
@@ -330,6 +332,7 @@ public class MainGUI extends JFrame implements ISimView {
         }
 
         lblGlobInitQueue.setText(String.format("Celkový rad pred RTG: %.2f osôb", avgInitQ));
+        lblGlobOutputQueue.setText(String.format("Celkový rad na výstupe: %.2f osôb", avgOutQ));
         lblReplications.setText("Dokončené replikácie: " + reps);
         lblSimTime.setText(String.format("Čas: %.2f s", currentTime));
     }
