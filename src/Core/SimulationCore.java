@@ -62,6 +62,9 @@ public class SimulationCore extends EventCore {
         System.out.println("Priemerna cakacia doba: " + waitTimeStat.getMean() + " sekund");
     }
 
+    @Override
+    public void resetStatistics() {}
+
 
     public void addCustomerToQueue(Customer customer) {
         customer.setArrivalTimeInQueue(currentTime);

@@ -90,6 +90,11 @@ public class AirportSimulationCore extends EventCore {
             line.clear();
         }
 
+        if (this.getWarmUpTime() > 0) { //??????
+            this.planEvent(new Event.EndWarmUp(this.getWarmUpTime(), this));
+        }
+
+
         Customer firstCustomer = new Customer(0, this.boxCountGen.sample());
         this.planEvent(new ArrivalAP(0, this, firstCustomer));
     }
@@ -342,9 +347,29 @@ public class AirportSimulationCore extends EventCore {
         return systemTimeStat != null ? systemTimeStat.getMean() : 0.0;
     }
 
-    public void setDailyCapacity(int expectedPassengersPerDay) {
+    public void setDailyCapacity(int expectedPassengersPerDay) { //CITLIVOST
         if (expectedPassengersPerDay > 0) {
             this.arrivalMean = this.maxTime / expectedPassengersPerDay;
         }
     }
+
+
+    @Override
+    public void resetStatistics() { //???????????
+        this.systemTimeStat = new Stat();
+        this.servedCustomersCount = 0;
+
+        if (this.timeStatInitQueue != null) {
+            this.timeStatInitQueue.clear(this.currentTime);
+        }
+        if (this.timeStatXrayQueue != null) {
+            this.timeStatXrayQueue.clear(this.currentTime);
+        }
+        if (this.timeStatOutputCustQueue != null) {
+            this.timeStatOutputCustQueue.clear(this.currentTime);
+        }
+
+        //System.out.println("Zahrievanie skončilo v čase: " + this.currentTime + ". Štatistiky zresetované.");
+    }
+
 }

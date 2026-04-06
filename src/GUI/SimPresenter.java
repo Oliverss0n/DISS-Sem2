@@ -16,6 +16,7 @@ import java.io.FileWriter;
 import java.io.PrintWriter;
 import java.io.IOException;
 
+
 public class SimPresenter implements ISimDelegate {
 
     private ISimView view;
@@ -31,6 +32,8 @@ public class SimPresenter implements ISimDelegate {
         core.registerDelegate(this);
         double stepB = view.getSimStep();
         core.setSimStep(stepB);
+
+        core.setWarmUpTime(view.getWarmUpTime());
 
         int reps = view.getReplicationsCount();
         int inBeltSize = view.getInputBeltSize();
@@ -240,6 +243,8 @@ public class SimPresenter implements ISimDelegate {
                 graphCore.setMaxOutputBeltSize(view.getOutputBeltSize());
                 graphCore.setDailyCapacity(currentCapacity);
 
+                graphCore.setWarmUpTime(view.getWarmUpTime());
+
                 graphCore.runSimulation(replications);
 
                 double avgTime = graphCore.getAvgSystemTime();
@@ -283,4 +288,111 @@ public class SimPresenter implements ISimDelegate {
             }
         }).start();
     }
+
+
+    // =================================================================
+    // SPUSTENIE EYEBALLINGU
+    // =================================================================
+    public void runEyeballingObservation() {
+        view.setControlsRunning(true);
+        view.clearEyeballingChart();
+
+        new Thread(() -> {
+            int reps = 365;           // Počet dní (replikácií) na vyhladenie
+            int step = 100;          // Krok pozorovania (100 sekúnd)
+            int numSteps = (86400 / step) + 1;
+            double[] sumQueue = new double[numSteps]; // Pole na ukladanie súčtov
+
+            // 1. FÁZA: Pustíme 50 replikácií a sčítavame dáta
+            for (int r = 0; r < reps; r++) {
+                Core.AirportSimulationCore eyeballingCore = new Core.AirportSimulationCore(86400) {
+                    @Override
+                    protected void beforeReplication() {
+                        super.beforeReplication();
+                        // Naplánujeme zberača dát pre každú replikáciu do čistej fronty
+                        this.planEvent(new ZberacDat(step, this, step, sumQueue));
+                    }
+                };
+
+                eyeballingCore.setMaxInputBeltSize(view.getInputBeltSize());
+                eyeballingCore.setMaxOutputBeltSize(view.getOutputBeltSize());
+                eyeballingCore.setDailyCapacity(5760);
+                eyeballingCore.setVisualMode(false); // Rýchly beh
+                eyeballingCore.setWarmUpTime(0);
+
+                eyeballingCore.runSimulation(1);
+            }
+
+            /// 2. FÁZA: Spriemerujeme a vykreslíme (s kĺzavým priemerom!)
+            int windowSize = 20; // Okno kĺzavého priemeru (žehlička)
+            double[] rawAverages = new double[numSteps];
+
+            // Najprv si vypočítame čisté (zubaté) priemery pre každý krok
+            for (int i = 0; i < numSteps; i++) {
+                rawAverages[i] = sumQueue[i] / reps;
+            }
+
+            // Teraz to vyhladíme kĺzavým priemerom
+            for (int i = 0; i < numSteps; i++) {
+                double time = i * step;
+                double smoothedValue;
+
+                // Ak máme dosť histórie na "okno", priemerujeme históriu
+                if (i >= windowSize - 1) {
+                    double windowSum = 0;
+                    for (int j = 0; j < windowSize; j++) {
+                        windowSum += rawAverages[i - j];
+                    }
+                    smoothedValue = windowSum / windowSize;
+                } else {
+                    // Ak sme na začiatku, priemerujeme len to, čo máme doteraz
+                    double tempSum = 0;
+                    for (int j = 0; j <= i; j++) {
+                        tempSum += rawAverages[j];
+                    }
+                    smoothedValue = tempSum / (i + 1);
+                }
+
+                final double finalTime = time / 60.0;
+                final double finalAvg = smoothedValue;
+
+                // Pošleme vyhladený bod do grafu
+                javax.swing.SwingUtilities.invokeLater(() -> view.addEyeballingPoint(finalTime, finalAvg));
+            }
+        }).start();
+    }
+
+    private class ZberacDat extends Event.Event {
+        private double step;
+        private double[] sums;
+
+        public ZberacDat(double time, Core.EventCore eventCore, double step, double[] sums) {
+            super(time, eventCore);
+            this.step = step;
+            this.sums = sums;
+        }
+
+        @Override
+        public void execute() {
+            Core.AirportSimulationCore sim = (Core.AirportSimulationCore) eventCore;
+
+            int index = (int) (sim.getCurrentTime() / step);
+
+            if (index < sums.length) {
+                // ZMENA: Sledujeme OKAMŽITÝ stav (súčet ľudí vo všetkých radoch na letisku)
+                int ludiVSysteme = sim.getQueue1Size() + sim.getQueue2Size() +
+                        sim.getMetalicQueue1Size() + sim.getMetalicQueue2Size() +
+                        sim.getOutputCustomerQueue1() + sim.getOutputCustomerQueue2();
+
+                sums[index] += ludiVSysteme;
+            }
+
+            if (sim.getCurrentTime() + step <= sim.getMaxTime()) {
+                sim.planEvent(new ZberacDat(sim.getCurrentTime() + step, sim, step, sums));
+            }
+        }
+    }
+
+
+
 }

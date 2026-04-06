@@ -32,6 +32,8 @@ public abstract class EventCore extends MonteCarloCore {
 
     private double simStep = 0.5;
 
+    protected double warmUpTime = 0.0;
+
 
     public EventCore(double max) {
         this.maxTime = max;
@@ -167,4 +169,17 @@ public abstract class EventCore extends MonteCarloCore {
         return copy;
     }
 
+    public void setWarmUpTime(double warmUpTime) {
+        this.warmUpTime = warmUpTime;
+    }
+
+    public double getWarmUpTime() {
+        return this.warmUpTime;
+    }
+
+    public abstract void resetStatistics();
+
+    public double getMaxTime() {
+        return maxTime;
+    }
 }

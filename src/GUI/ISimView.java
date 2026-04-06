@@ -33,4 +33,8 @@ public interface ISimView {
     int getGraphReplications();
     void clearGraph();
     void addGraphPoint(double capacity, double time, double outQ, double initQ);
+
+    double getWarmUpTime();
+    void clearEyeballingChart();
+    void addEyeballingPoint(double time, double value);
 }

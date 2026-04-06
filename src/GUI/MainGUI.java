@@ -14,6 +14,12 @@ import org.jfree.chart.renderer.xy.XYLineAndShapeRenderer;
 import org.jfree.data.xy.XYSeries;
 import org.jfree.data.xy.XYSeriesCollection;
 import org.jfree.chart.axis.NumberAxis;
+import org.jfree.chart.ChartFactory;
+import org.jfree.chart.ChartPanel;
+import org.jfree.chart.JFreeChart;
+import org.jfree.chart.plot.PlotOrientation;
+import org.jfree.data.xy.XYSeries;
+import org.jfree.data.xy.XYSeriesCollection;
 
 public class MainGUI extends JFrame implements ISimView {
 
@@ -60,6 +66,10 @@ public class MainGUI extends JFrame implements ISimView {
     private JButton btnDrawGraph;
     private XYSeries seriesTime, seriesOutQ, seriesInitQ;
 
+    //zahrievanie:
+    private XYSeries eyeballingSeries;
+    private JSpinner warmUpTimeSpinner;
+
     public MainGUI() {
         setTitle("Airport Security Simulation - MVP");
         setDefaultCloseOperation(EXIT_ON_CLOSE);
@@ -86,6 +96,45 @@ public class MainGUI extends JFrame implements ISimView {
         // Pridanie do okna
         tabbedPane.addTab("Beh simulácie", tabSimulation);
         tabbedPane.addTab("Grafická závislosť (Citlivosť)", tabGraph);
+
+        JPanel warmUpPanel = new JPanel(new BorderLayout());
+
+// Horný panel s ovládaním
+        JPanel warmUpControls = new JPanel(new FlowLayout(FlowLayout.LEFT, 15, 10));
+        warmUpControls.setBorder(BorderFactory.createTitledBorder("Vizuálny odhad (Eyeballing)"));
+
+        JButton btnRunEyeballing = new JButton("Spustiť pozorovanie ustálenia");
+        btnRunEyeballing.addActionListener(e -> presenter.runEyeballingObservation());
+        warmUpControls.add(btnRunEyeballing);
+
+        warmUpControls.add(new JLabel("Zistený čas zahrievania (T0) v sek.:"));
+        warmUpTimeSpinner = new JSpinner(new SpinnerNumberModel(7200.0, 0.0, 86400.0, 60.0));
+        warmUpControls.add(warmUpTimeSpinner);
+
+        warmUpPanel.add(warmUpControls, BorderLayout.NORTH);
+
+// Graf pre eyeballing
+        eyeballingSeries = new XYSeries("Priemerný počet ľudí v radoch");
+        XYSeriesCollection eyeballingDataset = new XYSeriesCollection(eyeballingSeries);
+        JFreeChart eyeballingChart = ChartFactory.createXYLineChart(
+                "Sledovanie ustáleného stavu", "Simulačný čas (min)", "Počet osôb v systéme (ks)",
+                eyeballingDataset, PlotOrientation.VERTICAL, true, true, false
+        );
+
+        XYPlot eyeballingPlot = eyeballingChart.getXYPlot();
+
+        // Pevná X-os na 24 hodín (86 400 sekúnd)
+        NumberAxis xWAAxis = (NumberAxis) eyeballingPlot.getDomainAxis();
+        xWAAxis.setRange(0, 1440);
+
+        // Y-os musí začínať od nuly (aby graf nelietal vo vzduchu)
+        NumberAxis yWAAxis = (NumberAxis) eyeballingPlot.getRangeAxis();
+        yWAAxis.setAutoRangeIncludesZero(true);
+
+        warmUpPanel.add(new ChartPanel(eyeballingChart), BorderLayout.CENTER);
+
+        tabbedPane.addTab("Zahrievanie", warmUpPanel);
+
 
         add(tabbedPane);
         setVisible(true);
@@ -355,6 +404,26 @@ public class MainGUI extends JFrame implements ISimView {
         seriesInitQ.add(capacity, initQ);
     }
 
+    @Override
+    public double getWarmUpTime() {
+        // Ak GUI ešte nie je úplne načítané, vrátime default 0, aby to nespadlo
+        if (warmUpTimeSpinner == null) return 0.0;
+        return (Double) warmUpTimeSpinner.getValue();
+    }
+
+    @Override
+    public void clearEyeballingChart() {
+        if (eyeballingSeries != null) {
+            eyeballingSeries.clear();
+        }
+    }
+
+    @Override
+    public void addEyeballingPoint(double time, double value) {
+        if (eyeballingSeries != null) {
+            eyeballingSeries.add(time, value);
+        }
+    }
 
     @Override
     public void updateLine1(List<String[]> initQ, List<String[]> xrayQ, List<String[]> metalQ, List<String[]> outBoxQ, List<String[]> outCustQ, int[] pbs) {

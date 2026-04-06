@@ -61,5 +61,15 @@ public class TimeStat {
         return Math.sqrt(getVariance());
     }
 
+    public void clear(double currentTime) {
+        // Vynulujeme doteraz nazbieranú plochu
+        this.sum = 0;
+
+        // KĽÚČOVÉ: Posunieme čas poslednej zmeny na aktuálny čas zahrievania.
+        // Aktuálna hodnota (napr. počet ľudí v rade) OSTÁVA ZACHOVANÁ,
+        // len jej trvanie sa začne merať až od tohto momentu.
+        this.lastChangeTime = currentTime;
+    }
+
 
 }
