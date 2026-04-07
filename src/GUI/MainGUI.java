@@ -108,7 +108,7 @@ public class MainGUI extends JFrame implements ISimView {
         warmUpControls.add(btnRunEyeballing);
 
         warmUpControls.add(new JLabel("Zistený čas zahrievania (T0) v sek.:"));
-        warmUpTimeSpinner = new JSpinner(new SpinnerNumberModel(7200.0, 0.0, 86400.0, 60.0));
+        warmUpTimeSpinner = new JSpinner(new SpinnerNumberModel(0/*7200.0*/, 0.0, 86400.0, 60.0));
         warmUpControls.add(warmUpTimeSpinner);
 
         warmUpPanel.add(warmUpControls, BorderLayout.NORTH);
@@ -117,7 +117,7 @@ public class MainGUI extends JFrame implements ISimView {
         eyeballingSeries = new XYSeries("Priemerný počet ľudí v radoch");
         XYSeriesCollection eyeballingDataset = new XYSeriesCollection(eyeballingSeries);
         JFreeChart eyeballingChart = ChartFactory.createXYLineChart(
-                "Sledovanie ustáleného stavu", "Simulačný čas (min)", "Počet osôb v systéme (ks)",
+                "Sledovanie ustáleného stavu", "Simulačný čas (dni)", "Počet osôb v systéme (ks)", // <-- ZMENA TEXTU TU
                 eyeballingDataset, PlotOrientation.VERTICAL, true, true, false
         );
 
@@ -125,13 +125,17 @@ public class MainGUI extends JFrame implements ISimView {
 
         // Pevná X-os na 24 hodín (86 400 sekúnd)
         NumberAxis xWAAxis = (NumberAxis) eyeballingPlot.getDomainAxis();
-        xWAAxis.setRange(0, 1440);
+        //xWAAxis.setRange(0, 1440);
+        xWAAxis.setAutoRange(true);
+
+        ChartPanel chartPanel = new ChartPanel(eyeballingChart);
+        chartPanel.setDisplayToolTips(true);
 
         // Y-os musí začínať od nuly (aby graf nelietal vo vzduchu)
         NumberAxis yWAAxis = (NumberAxis) eyeballingPlot.getRangeAxis();
         yWAAxis.setAutoRangeIncludesZero(true);
 
-        warmUpPanel.add(new ChartPanel(eyeballingChart), BorderLayout.CENTER);
+        warmUpPanel.add( chartPanel , BorderLayout.CENTER);
 
         tabbedPane.addTab("Zahrievanie", warmUpPanel);
 

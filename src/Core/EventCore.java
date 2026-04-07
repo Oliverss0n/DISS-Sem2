@@ -32,7 +32,7 @@ public abstract class EventCore extends MonteCarloCore {
 
     private double simStep = 0.5;
 
-    protected double warmUpTime = 0.0;
+    protected double warmUpTime;
 
 
     public EventCore(double max) {

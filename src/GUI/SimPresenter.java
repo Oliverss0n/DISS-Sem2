@@ -222,6 +222,7 @@ public class SimPresenter implements ISimDelegate {
         }
     }
 
+    /*
     public void runGraphExperiment() {
         int targetCapacity = view.getTargetCapacity();
         int points = view.getGraphPointsCount();
@@ -255,32 +256,137 @@ public class SimPresenter implements ISimDelegate {
             }
             SwingUtilities.invokeLater(() -> view.setControlsRunning(false));
         }).start();
+    }*/
+
+    public void runGraphExperiment() {
+        int targetCapacity = view.getTargetCapacity();
+        int points = view.getGraphPointsCount();
+        int replications = view.getGraphReplications();
+
+        int step = 1;
+        int minCap = targetCapacity - (points / 2);
+
+        view.clearGraph();
+        view.setControlsRunning(true);
+
+        new Thread(() -> {
+            for (int i = 0; i < points; i++) {
+                int currentCapacity = minCap + (i * step);
+
+                AirportSimulationCore graphCore = new AirportSimulationCore(86400);
+                graphCore.setVisualMode(false);
+                graphCore.setMaxInputBeltSize(view.getInputBeltSize());
+                graphCore.setMaxOutputBeltSize(view.getOutputBeltSize());
+                graphCore.setDailyCapacity(currentCapacity);
+                graphCore.setWarmUpTime(view.getWarmUpTime());
+
+                graphCore.runSimulation(replications);
+
+                double avgTime = graphCore.getAvgSystemTime();
+                double avgOutQ = graphCore.getGlobalAvgOutputQueueLen();
+                double avgInitQ = graphCore.getGlobalAvgInitQueueLen();
+
+                SwingUtilities.invokeLater(() -> view.addGraphPoint(currentCapacity, avgTime, avgOutQ, avgInitQ));
+            }
+
+            SwingUtilities.invokeLater(() -> {
+                view.setControlsRunning(false);
+                javax.swing.JOptionPane.showMessageDialog(null, "Graf bol úspešne vykreslený!");
+            });
+        }).start();
+    }
+
+    public void runSensitivityExport() {
+        int targetCapacity = view.getTargetCapacity();
+        int points = view.getGraphPointsCount();
+        int replications = view.getGraphReplications();
+
+        int step = 1;
+        int minCap = targetCapacity - (points / 2);
+
+        view.setControlsRunning(true);
+
+        new Thread(() -> {
+            String filename = "graf_citlivosti.csv";
+
+            try (PrintWriter writer = new PrintWriter(new FileWriter(filename))) {
+                writer.println("Kapacita;Cas v systeme;IS_Dolna;IS_Horna;Rad pred RTG;Rad na vystupe;Komfort splneny");
+
+                for (int i = 0; i < points; i++) {
+                    int currentCapacity = minCap + (i * step);
+
+                    AirportSimulationCore expCore = new AirportSimulationCore(86400);
+                    expCore.setVisualMode(false);
+                    expCore.setMaxInputBeltSize(view.getInputBeltSize());
+                    expCore.setMaxOutputBeltSize(view.getOutputBeltSize());
+                    expCore.setDailyCapacity(currentCapacity);
+                    expCore.setWarmUpTime(view.getWarmUpTime());
+
+                    expCore.runSimulation(replications);
+
+                    double avgTime = expCore.getAvgSystemTime();
+                    double ciLow = expCore.getSystemTimeCILower();
+                    double ciHigh = expCore.getSystemTimeCIUpper();
+                    double avgOutQ = expCore.getGlobalAvgOutputQueueLen();
+                    double avgInitQ = expCore.getGlobalAvgInitQueueLen();
+
+                    boolean cond1 = avgTime <= 10.0;
+                    boolean cond2 = (avgOutQ / 2.0) <= 10.0;
+                    boolean cond3 = avgInitQ <= 20.0;
+                    String komfortSplneny = (cond1 && cond2 && cond3) ? "PRAVDA" : "NEPRAVDA";
+
+                    writer.println(String.format("%d;%.2f;%.2f;%.2f;%.2f;%.2f;%s",
+                                    currentCapacity, avgTime, ciLow, ciHigh, avgInitQ, avgOutQ, komfortSplneny)
+                            .replace('.', ','));
+                }
+
+                SwingUtilities.invokeLater(() -> javax.swing.JOptionPane.showMessageDialog(null, "Export do CSV bol úspešný!"));
+
+            } catch (IOException e) {
+                e.printStackTrace();
+            } finally {
+                SwingUtilities.invokeLater(() -> view.setControlsRunning(false));
+            }
+        }).start();
     }
 
     public void runExperiments() {
         view.setControlsRunning(true);
         new Thread(() -> {
-            int startCapacity = 4000;
-            int endCapacity = 8000;
-            int step = 200;
-            int replicationsPerStep = 500;
+            // Tu si nastav rozsah experimentov
+            int startCapacity = 3000;  // Od akej kapacity testujeme
+            int endCapacity = 7000;    // Do akej kapacity testujeme
+            int step = 200;            // Skok
+            int replicationsPerStep = 500; // Počet dní pre každý krok
             String filename = "citlivostna_analyza.csv";
 
             try (PrintWriter writer = new PrintWriter(new FileWriter(filename))) {
-                writer.println("Kapacita;Cas v systeme;Rad na batozinu;Rad na prehliadku");
+                // ZMENA 1: Pridané stĺpce pre IS (Interval spoľahlivosti)
+                writer.println("Kapacita;Cas v systeme;IS_Dolna;IS_Horna;Rad pred RTG;Rad na vystupe");
+
                 for (int cap = startCapacity; cap <= endCapacity; cap += step) {
                     AirportSimulationCore expCore = new AirportSimulationCore(86400);
                     expCore.setVisualMode(false);
                     expCore.setMaxInputBeltSize(view.getInputBeltSize());
                     expCore.setMaxOutputBeltSize(view.getOutputBeltSize());
                     expCore.setDailyCapacity(cap);
+
+                    // ZMENA 2: APLIKÁCIA ZAHRIEVANIA (Toto ti tu chýbalo!!!)
+                    expCore.setWarmUpTime(view.getWarmUpTime());
+
                     expCore.runSimulation(replicationsPerStep);
 
-                    writer.println(String.format("%d;%.2f;%.2f;%.2f",
-                                    cap, expCore.getAvgSystemTime(), expCore.getGlobalAvgOutputQueueLen(), expCore.getGlobalAvgInitQueueLen())
+                    // ZMENA 3: Zápis intervalov spoľahlivosti do súboru
+                    writer.println(String.format("%d;%.2f;%.2f;%.2f;%.2f;%.2f",
+                                    cap,
+                                    expCore.getAvgSystemTime(),
+                                    expCore.getSystemTimeCILower(),
+                                    expCore.getSystemTimeCIUpper(),
+                                    expCore.getGlobalAvgInitQueueLen(),
+                                    expCore.getGlobalAvgOutputQueueLen())
                             .replace('.', ','));
                 }
-                SwingUtilities.invokeLater(() -> javax.swing.JOptionPane.showMessageDialog(null, "Export úspešný!"));
+                SwingUtilities.invokeLater(() -> javax.swing.JOptionPane.showMessageDialog(null, "Export úspešný! Nájdeš ho v zložke projektu."));
             } catch (IOException e) {
                 e.printStackTrace();
             } finally {
@@ -298,18 +404,20 @@ public class SimPresenter implements ISimDelegate {
         view.clearEyeballingChart();
 
         new Thread(() -> {
-            int reps = 365;           // Počet dní (replikácií) na vyhladenie
-            int step = 100;          // Krok pozorovania (100 sekúnd)
-            int numSteps = (86400 / step) + 1;
-            double[] sumQueue = new double[numSteps]; // Pole na ukladanie súčtov
+            // FIXNÝ ČAS NA 30 DNÍ (2 592 000 sekúnd)
+            double monthInSeconds = 2_678_400;
+            int step = 3600;
+            int numSteps = (int)(monthInSeconds / step) + 1;
+            double[] sumQueue = new double[numSteps];
 
-            // 1. FÁZA: Pustíme 50 replikácií a sčítavame dáta
-            for (int r = 0; r < reps; r++) {
-                Core.AirportSimulationCore eyeballingCore = new Core.AirportSimulationCore(86400) {
+            // ZMENA 1: Spustíme viac replikácií (napr. 30), aby sme získali súborový priemer
+            int numReps = 500;
+
+            for (int r = 0; r < numReps; r++) {
+                Core.AirportSimulationCore eyeballingCore = new Core.AirportSimulationCore(monthInSeconds) {
                     @Override
                     protected void beforeReplication() {
                         super.beforeReplication();
-                        // Naplánujeme zberača dát pre každú replikáciu do čistej fronty
                         this.planEvent(new ZberacDat(step, this, step, sumQueue));
                     }
                 };
@@ -317,48 +425,46 @@ public class SimPresenter implements ISimDelegate {
                 eyeballingCore.setMaxInputBeltSize(view.getInputBeltSize());
                 eyeballingCore.setMaxOutputBeltSize(view.getOutputBeltSize());
                 eyeballingCore.setDailyCapacity(5760);
-                eyeballingCore.setVisualMode(false); // Rýchly beh
+                eyeballingCore.setVisualMode(false);
                 eyeballingCore.setWarmUpTime(0);
 
-                eyeballingCore.runSimulation(1);
+                eyeballingCore.runSimulation(1); // Spustí 1 beh, ale slučka to zopakuje 30-krát
             }
 
-            /// 2. FÁZA: Spriemerujeme a vykreslíme (s kĺzavým priemerom!)
-            int windowSize = 20; // Okno kĺzavého priemeru (žehlička)
-            double[] rawAverages = new double[numSteps];
-
-            // Najprv si vypočítame čisté (zubaté) priemery pre každý krok
+            // ZMENA 2: Spracovanie (Welchova metóda) a vykreslenie
+            int windowSize = 50;
             for (int i = 0; i < numSteps; i++) {
-                rawAverages[i] = sumQueue[i] / reps;
-            }
 
-            // Teraz to vyhladíme kĺzavým priemerom
-            for (int i = 0; i < numSteps; i++) {
-                double time = i * step;
+                // Najprv spriemerujeme hodnoty cez všetky replikácie!
+                sumQueue[i] = sumQueue[i] / numReps;
+
+                // Potom počítame kĺzavý priemer
                 double smoothedValue;
-
-                // Ak máme dosť histórie na "okno", priemerujeme históriu
                 if (i >= windowSize - 1) {
                     double windowSum = 0;
                     for (int j = 0; j < windowSize; j++) {
-                        windowSum += rawAverages[i - j];
+                        windowSum += sumQueue[i - j];
                     }
                     smoothedValue = windowSum / windowSize;
                 } else {
-                    // Ak sme na začiatku, priemerujeme len to, čo máme doteraz
                     double tempSum = 0;
                     for (int j = 0; j <= i; j++) {
-                        tempSum += rawAverages[j];
+                        tempSum += sumQueue[j];
                     }
                     smoothedValue = tempSum / (i + 1);
                 }
 
-                final double finalTime = time / 60.0;
+                final double finalTime = (i * step) / 3600.0; // Dni na os X
                 final double finalAvg = smoothedValue;
 
-                // Pošleme vyhladený bod do grafu
                 javax.swing.SwingUtilities.invokeLater(() -> view.addEyeballingPoint(finalTime, finalAvg));
             }
+
+            SwingUtilities.invokeLater(() -> {
+                view.setControlsRunning(false);
+                javax.swing.JOptionPane.showMessageDialog(null, "Vyhladený eyeballing úspešne dobehol!");
+            });
+
         }).start();
     }
 

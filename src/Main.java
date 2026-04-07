@@ -4,7 +4,7 @@ import Core.SimulationCore;
 public class Main {
     public static void main(String[] args) {
 
-        double maxTime = 86400;
+        double maxTime = 86400;//31_536_000;
         AirportSimulationCore sim = new AirportSimulationCore(maxTime);
 
         System.out.println("------ TEST -----");

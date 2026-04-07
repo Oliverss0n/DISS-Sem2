@@ -48,7 +48,7 @@ public class AirportSimulationCore extends EventCore {
 
 
     public AirportSimulationCore(double max) {
-        super(max);
+        super(max + this.warmUpTime);
     }
 
     @Override
@@ -347,9 +347,11 @@ public class AirportSimulationCore extends EventCore {
         return systemTimeStat != null ? systemTimeStat.getMean() : 0.0;
     }
 
+
     public void setDailyCapacity(int expectedPassengersPerDay) { //CITLIVOST
         if (expectedPassengersPerDay > 0) {
-            this.arrivalMean = this.maxTime / expectedPassengersPerDay;
+            //this.arrivalMean = this.maxTime / expectedPassengersPerDay;
+            this.arrivalMean = 86400.0 / expectedPassengersPerDay;
         }
     }
 
