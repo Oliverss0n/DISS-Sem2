@@ -10,7 +10,6 @@ public interface ISimView {
     void setControlsRunning(boolean isRunning);
     void updatePauseButton(boolean isPaused);
 
-    void updateGlobalStats(double time, int reps, double avgWait, int served, double initLen, double outLen);
 
     void updateLine1(List<String[]> initQ, List<String[]> xrayQ, List<String[]> metalQ,
                      List<String[]> outBoxQ, List<String[]> outCustQ, int[] progressBars);
@@ -26,7 +25,10 @@ public interface ISimView {
     double getSimStep();
     void updateCurrentRepStats(double sysTime, double initQ, double outQ, int served);
     // Zmeň definíciu metódy na toto:
-    void updateGlobalStats(double avgSysTime, double ciLow, double ciHigh, double avgInitQ, double avgOutQ, int reps, double currentTime);
+    void updateGlobalStats(double avgSysTime, double sysCiLow, double sysCiHigh,
+                           double avgInitQ, double initQCiLow, double initQCiHigh,
+                           double avgOutQ, double outQCiLow, double outQCiHigh,
+                           int reps, double currentTime);
 
     int getTargetCapacity();
     int getGraphPointsCount();
@@ -34,7 +36,6 @@ public interface ISimView {
     void clearGraph();
     void addGraphPoint(double capacity, double time, double outQ, double initQ);
 
-    double getWarmUpTime();
     void clearEyeballingChart();
     void addEyeballingPoint(double time, double value);
 }

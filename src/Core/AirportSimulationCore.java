@@ -19,7 +19,7 @@ public class AirportSimulationCore extends EventCore {
 
     private Random genSeed;
     private ExponentialDist arrivalGen;
-    private double arrivalMean = 15.0;
+    private double arrivalMean = 15;
     private TriangularDist personalCheckTimeGen;
     private DiscreteEmpiricDist boxCountGen;
     private ContinuousUniformDist xrayGen;
@@ -47,8 +47,9 @@ public class AirportSimulationCore extends EventCore {
     private Stat avgServedCustomersStat = new Stat();
 
 
-    public AirportSimulationCore(double max) {
-        super(max + this.warmUpTime);
+    public AirportSimulationCore(double max, double warmUpTime) {
+        super(max + warmUpTime);
+        this.setWarmUpTime(warmUpTime);
     }
 
     @Override
@@ -90,7 +91,7 @@ public class AirportSimulationCore extends EventCore {
             line.clear();
         }
 
-        if (this.getWarmUpTime() > 0) { //??????
+        if (this.getWarmUpTime() > 0) {
             this.planEvent(new Event.EndWarmUp(this.getWarmUpTime(), this));
         }
 
@@ -128,9 +129,13 @@ public class AirportSimulationCore extends EventCore {
     }
 
     public void recordSystemTime(Customer c) {
-        double timeInSystemMinutes = (currentTime - c.getArrivalTime()) / 60.0;
-        servedCustomersCount++;
-        systemTimeStat.add(timeInSystemMinutes);
+        // Kľúčová podmienka: Zákazníka započítame, len ak prišiel DO systému
+        // až po skončení zahrievania.
+        if (c.getArrivalTime() >= this.getWarmUpTime()) {
+            double timeInSystemMinutes = (currentTime - c.getArrivalTime()) / 60.0;
+            servedCustomersCount++;
+            systemTimeStat.add(timeInSystemMinutes);
+        }
     }
 
     private ServiceLine getLine(Customer c) {
@@ -305,6 +310,21 @@ public class AirportSimulationCore extends EventCore {
     public double getAvgSystemTime() { return avgSystemTime.getMean(); }
     public double getSystemTimeCILower() { return avgSystemTime.getConfidenceIntervalLower(); }
     public double getSystemTimeCIUpper() { return avgSystemTime.getConfidenceIntervalUpper(); }
+
+    public double getInitQueueCILower() {
+        return avgInitQueueLenStat.getConfidenceIntervalLower();
+    }
+    public double getInitQueueCIUpper() {
+        return avgInitQueueLenStat.getConfidenceIntervalUpper();
+    }
+
+    public double getOutputQueueCILower() {
+        return avgOutputCustQueueLenStat.getConfidenceIntervalLower();
+    }
+    public double getOutputQueueCIUpper() {
+        return avgOutputCustQueueLenStat.getConfidenceIntervalUpper();
+    }
+
 
     public double getCurrentInitQueueLen() { return timeStatInitQueue != null ? timeStatInitQueue.getMean() : 0.0; }
     public double getCurrentOutputQueueLen() { return timeStatOutputCustQueue != null ? timeStatOutputCustQueue.getMean() : 0.0; }

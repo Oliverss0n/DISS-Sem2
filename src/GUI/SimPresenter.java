@@ -21,6 +21,7 @@ public class SimPresenter implements ISimDelegate {
 
     private ISimView view;
     private AirportSimulationCore core;
+    private double warmup = 216000;
 
     public SimPresenter(ISimView view) {
         this.view = view;
@@ -28,12 +29,12 @@ public class SimPresenter implements ISimDelegate {
     }
 
     public void startSimulation() {
-        core = new AirportSimulationCore(86400);
+        core = new AirportSimulationCore(86400,warmup);
         core.registerDelegate(this);
         double stepB = view.getSimStep();
         core.setSimStep(stepB);
 
-        core.setWarmUpTime(view.getWarmUpTime());
+        //core.setWarmUpTime(view.getWarmUpTime());
 
         int reps = view.getReplicationsCount();
         int inBeltSize = view.getInputBeltSize();
@@ -111,6 +112,10 @@ public class SimPresenter implements ISimDelegate {
         double globWait = sim.getAvgSystemTime();
         double ciLow = sim.getSystemTimeCILower();
         double ciHigh = sim.getSystemTimeCIUpper();
+        double initQCiLow = sim.getInitQueueCILower();
+        double initQCiHigh = sim.getInitQueueCIUpper();
+        double outQCiLow = sim.getOutputQueueCILower();
+        double outQCiHigh = sim.getOutputQueueCIUpper();
         double globInitQ = sim.getGlobalAvgInitQueueLen();
         double globOutQ = sim.getGlobalAvgOutputQueueLen(); // Získanie globálneho priemeru
         int completedReps = sim.getCompletedReplications();
@@ -156,7 +161,10 @@ public class SimPresenter implements ISimDelegate {
 
         SwingUtilities.invokeLater(() -> {
             // Posielame všetky globálne štatistiky vrátane výstupného radu
-            view.updateGlobalStats(globWait, ciLow, ciHigh, globInitQ, globOutQ, completedReps, time);
+            view.updateGlobalStats(globWait, ciLow, ciHigh,
+                    globInitQ, initQCiLow, initQCiHigh,
+                    globOutQ, outQCiLow, outQCiHigh,
+                    completedReps, time);
 
             if (visual) {
                 view.updateCurrentRepStats(curWait, curInitQ, curOutQ, sim.getServedCustomersCount());
@@ -196,7 +204,7 @@ public class SimPresenter implements ISimDelegate {
     }
 
     private String formatLog(Core.SimLog entry) {
-        String timePrefix = String.format("[%8.2f] ", entry.getTime());
+        String timePrefix = formatTime(entry.getTime()); // Použitie nového formátu
         Object[] p = entry.getParams();
 
         switch (entry.getType()) {
@@ -263,22 +271,22 @@ public class SimPresenter implements ISimDelegate {
         int points = view.getGraphPointsCount();
         int replications = view.getGraphReplications();
 
-        int step = 1;
-        int minCap = targetCapacity - (points / 2);
+        double minCap = targetCapacity * 0.9;
+        double maxCap = targetCapacity * 1.1;
+        double step = (points > 1) ? (maxCap - minCap) / (points - 1) : 0;
 
         view.clearGraph();
         view.setControlsRunning(true);
 
         new Thread(() -> {
             for (int i = 0; i < points; i++) {
-                int currentCapacity = minCap + (i * step);
-
-                AirportSimulationCore graphCore = new AirportSimulationCore(86400);
+                int currentCapacity = (int) Math.round(minCap + (i * step));
+                AirportSimulationCore graphCore = new AirportSimulationCore(86400,0);
                 graphCore.setVisualMode(false);
                 graphCore.setMaxInputBeltSize(view.getInputBeltSize());
                 graphCore.setMaxOutputBeltSize(view.getOutputBeltSize());
                 graphCore.setDailyCapacity(currentCapacity);
-                graphCore.setWarmUpTime(view.getWarmUpTime());
+
 
                 graphCore.runSimulation(replications);
 
@@ -288,59 +296,67 @@ public class SimPresenter implements ISimDelegate {
 
                 SwingUtilities.invokeLater(() -> view.addGraphPoint(currentCapacity, avgTime, avgOutQ, avgInitQ));
             }
-
-            SwingUtilities.invokeLater(() -> {
-                view.setControlsRunning(false);
-                javax.swing.JOptionPane.showMessageDialog(null, "Graf bol úspešne vykreslený!");
-            });
+            SwingUtilities.invokeLater(() -> view.setControlsRunning(false));
         }).start();
     }
 
-    public void runSensitivityExport() {
-        int targetCapacity = view.getTargetCapacity();
-        int points = view.getGraphPointsCount();
-        int replications = view.getGraphReplications();
 
-        int step = 1;
-        int minCap = targetCapacity - (points / 2);
+    public void runSensitivityExport() {
+        // 1. Načítanie kapacít z GUI pred spustením vlákna
+        int inBeltSize = view.getInputBeltSize();
+        int outBeltSize = view.getOutputBeltSize();
 
         view.setControlsRunning(true);
+        view.clearGraph(); // Vyčistíme graf pre nové kreslenie
 
         new Thread(() -> {
-            String filename = "graf_citlivosti.csv";
+            // --- NASTAVENIA ROZSAHU ---
+            int startCapacity = 5709;       // Spodná hranica
+            int endCapacity = 5712;         // Horná hranica
+            int step = 1;                   // Krok (po jednotkách)
+            int replicationsPerStep = 20000; // Počet dní na každý bod
+            String filename = "analyza_hrany_kapacity.csv";
 
             try (PrintWriter writer = new PrintWriter(new FileWriter(filename))) {
-                writer.println("Kapacita;Cas v systeme;IS_Dolna;IS_Horna;Rad pred RTG;Rad na vystupe;Komfort splneny");
+                // Hlavička bez IS stĺpcov
+                writer.println("Kapacita;Cas v systeme;Rad pred RTG;Rad na vystupe;Komfort splneny");
 
-                for (int i = 0; i < points; i++) {
-                    int currentCapacity = minCap + (i * step);
-
-                    AirportSimulationCore expCore = new AirportSimulationCore(86400);
+                for (int cap = startCapacity; cap <= endCapacity; cap += step) {
+                    // 2. Kompletné a správne nastavenie jadra!
+                    AirportSimulationCore expCore = new AirportSimulationCore(86400, warmup);
                     expCore.setVisualMode(false);
-                    expCore.setMaxInputBeltSize(view.getInputBeltSize());
-                    expCore.setMaxOutputBeltSize(view.getOutputBeltSize());
-                    expCore.setDailyCapacity(currentCapacity);
-                    expCore.setWarmUpTime(view.getWarmUpTime());
+                    expCore.setMaxInputBeltSize(inBeltSize);
+                    expCore.setMaxOutputBeltSize(outBeltSize);
+                    expCore.setDailyCapacity(cap);
 
-                    expCore.runSimulation(replications);
+                    // Spustenie simulácie pre danú kapacitu
+                    expCore.runSimulation(replicationsPerStep);
 
+                    // Zber výsledkov
                     double avgTime = expCore.getAvgSystemTime();
-                    double ciLow = expCore.getSystemTimeCILower();
-                    double ciHigh = expCore.getSystemTimeCIUpper();
-                    double avgOutQ = expCore.getGlobalAvgOutputQueueLen();
                     double avgInitQ = expCore.getGlobalAvgInitQueueLen();
+                    double avgOutQ = expCore.getGlobalAvgOutputQueueLen();
 
+                    // 3. Vykreslenie bodu priamo do GUI grafu
+                    final int currentCap = cap;
+                    SwingUtilities.invokeLater(() ->
+                            view.addGraphPoint(currentCap, avgTime, avgOutQ, avgInitQ)
+                    );
+
+                    // Výpočet podmienok komfortu
                     boolean cond1 = avgTime <= 10.0;
                     boolean cond2 = (avgOutQ / 2.0) <= 10.0;
                     boolean cond3 = avgInitQ <= 20.0;
                     String komfortSplneny = (cond1 && cond2 && cond3) ? "PRAVDA" : "NEPRAVDA";
 
-                    writer.println(String.format("%d;%.2f;%.2f;%.2f;%.2f;%.2f;%s",
-                                    currentCapacity, avgTime, ciLow, ciHigh, avgInitQ, avgOutQ, komfortSplneny)
+                    // Zápis do Excelu
+                    writer.println(String.format("%d;%.4f;%.4f;%.4f;%s",
+                                    currentCap, avgTime, avgInitQ, avgOutQ, komfortSplneny)
                             .replace('.', ','));
                 }
 
-                SwingUtilities.invokeLater(() -> javax.swing.JOptionPane.showMessageDialog(null, "Export do CSV bol úspešný!"));
+                SwingUtilities.invokeLater(() ->
+                        javax.swing.JOptionPane.showMessageDialog(null, "Analýza (5705-5710) bola úspešne uložená do CSV a vykreslená do grafu!"));
 
             } catch (IOException e) {
                 e.printStackTrace();
@@ -349,15 +365,15 @@ public class SimPresenter implements ISimDelegate {
             }
         }).start();
     }
-
+/*
     public void runExperiments() {
         view.setControlsRunning(true);
         new Thread(() -> {
             // Tu si nastav rozsah experimentov
-            int startCapacity = 3000;  // Od akej kapacity testujeme
-            int endCapacity = 7000;    // Do akej kapacity testujeme
-            int step = 200;            // Skok
-            int replicationsPerStep = 500; // Počet dní pre každý krok
+            int startCapacity = 5700;  // Od akej kapacity testujeme
+            int endCapacity = 5720;    // Do akej kapacity testujeme
+            int step = 1;            // Skok
+            int replicationsPerStep = 1000; // Počet dní pre každý krok
             String filename = "citlivostna_analyza.csv";
 
             try (PrintWriter writer = new PrintWriter(new FileWriter(filename))) {
@@ -365,7 +381,7 @@ public class SimPresenter implements ISimDelegate {
                 writer.println("Kapacita;Cas v systeme;IS_Dolna;IS_Horna;Rad pred RTG;Rad na vystupe");
 
                 for (int cap = startCapacity; cap <= endCapacity; cap += step) {
-                    AirportSimulationCore expCore = new AirportSimulationCore(86400);
+                    AirportSimulationCore expCore = new AirportSimulationCore(86400,warmup);
                     expCore.setVisualMode(false);
                     expCore.setMaxInputBeltSize(view.getInputBeltSize());
                     expCore.setMaxOutputBeltSize(view.getOutputBeltSize());
@@ -393,7 +409,7 @@ public class SimPresenter implements ISimDelegate {
                 SwingUtilities.invokeLater(() -> view.setControlsRunning(false));
             }
         }).start();
-    }
+    }*/
 
 
     // =================================================================
@@ -411,10 +427,10 @@ public class SimPresenter implements ISimDelegate {
             double[] sumQueue = new double[numSteps];
 
             // ZMENA 1: Spustíme viac replikácií (napr. 30), aby sme získali súborový priemer
-            int numReps = 500;
+            int numReps = 1;
 
             for (int r = 0; r < numReps; r++) {
-                Core.AirportSimulationCore eyeballingCore = new Core.AirportSimulationCore(monthInSeconds) {
+                Core.AirportSimulationCore eyeballingCore = new Core.AirportSimulationCore(monthInSeconds,warmup) {
                     @Override
                     protected void beforeReplication() {
                         super.beforeReplication();
@@ -466,6 +482,14 @@ public class SimPresenter implements ISimDelegate {
             });
 
         }).start();
+    }
+
+    private String formatTime(double totalSeconds) {
+        long s = (long) totalSeconds;
+        long hours = s / 3600;
+        long minutes = (s % 3600) / 60;
+        long seconds = s % 60;
+        return String.format("[%02d:%02d:%02d] ", hours, minutes, seconds);
     }
 
     private class ZberacDat extends Event.Event {

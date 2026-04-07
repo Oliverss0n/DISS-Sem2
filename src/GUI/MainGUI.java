@@ -35,6 +35,8 @@ public class MainGUI extends JFrame implements ISimView {
     private JTextField tfSimStep;
     private JTextArea taLog;
     private JPanel visualPanel;
+    private JLabel lblGlobInitQueueCI;
+    private JLabel lblGlobOutputQueueCI;
 
     // Modely Linka 1 a 2
     private DefaultTableModel tmInit1, tmXray1, tmMetalic1, tmOutputBox1, tmOutputCustomer1;
@@ -107,9 +109,6 @@ public class MainGUI extends JFrame implements ISimView {
         btnRunEyeballing.addActionListener(e -> presenter.runEyeballingObservation());
         warmUpControls.add(btnRunEyeballing);
 
-        warmUpControls.add(new JLabel("Zistený čas zahrievania (T0) v sek.:"));
-        warmUpTimeSpinner = new JSpinner(new SpinnerNumberModel(0/*7200.0*/, 0.0, 86400.0, 60.0));
-        warmUpControls.add(warmUpTimeSpinner);
 
         warmUpPanel.add(warmUpControls, BorderLayout.NORTH);
 
@@ -117,7 +116,7 @@ public class MainGUI extends JFrame implements ISimView {
         eyeballingSeries = new XYSeries("Priemerný počet ľudí v radoch");
         XYSeriesCollection eyeballingDataset = new XYSeriesCollection(eyeballingSeries);
         JFreeChart eyeballingChart = ChartFactory.createXYLineChart(
-                "Sledovanie ustáleného stavu", "Simulačný čas (dni)", "Počet osôb v systéme (ks)", // <-- ZMENA TEXTU TU
+                "Sledovanie ustáleného stavu", "Simulačný čas (dni)", "Počet osôb v systéme (ks)",
                 eyeballingDataset, PlotOrientation.VERTICAL, true, true, false
         );
 
@@ -252,14 +251,14 @@ public class MainGUI extends JFrame implements ISimView {
         speedPanel.add(speedSlider, BorderLayout.CENTER);
         speedPanel.add(lblSpeedDisplay, BorderLayout.SOUTH);
 
-        lblSimTime = new JLabel("Čas: 0.00s");
+        lblSimTime = new JLabel("Čas: 00:00:00");
         lblSimTime.setFont(new Font("Monospaced", Font.BOLD, 14));
 
         btnStart.addActionListener(e -> { if(presenter != null) presenter.startSimulation(); });
         btnStop.addActionListener(e -> { if(presenter != null) presenter.stopSimulation(); });
         btnPause.addActionListener(e -> { if(presenter != null) presenter.pauseSimulation(); });
         btnExperiment.addActionListener(e -> {
-            if(presenter != null) presenter.runExperiments();
+            if(presenter != null) presenter.runSensitivityExport();
         });
 
         speedSlider.addChangeListener(e -> {
@@ -286,7 +285,6 @@ public class MainGUI extends JFrame implements ISimView {
         topPanel.add(Box.createHorizontalStrut(15));
         topPanel.add(btnExperiment); // Pridanie tlačidla do riadku
         topPanel.add(Box.createHorizontalStrut(25));
-        topPanel.add(lblSimTime);
 
         // DRUHÝ RIADOK: Parametre simulácie cez JTextField
         JPanel bottomPanel = new JPanel(new FlowLayout(FlowLayout.LEFT));
@@ -329,25 +327,29 @@ public class MainGUI extends JFrame implements ISimView {
         curPanel.add(lblCurOutputQueue);
         curPanel.add(lblCurServed);
 
-        // 2. POLOVICA - Globálne štatistiky
-        JPanel globPanel = new JPanel(new GridLayout(5, 1));
+        JPanel globPanel = new JPanel(new GridLayout(4, 2, 10, 5));
         globPanel.setBorder(BorderFactory.createTitledBorder("Globálne štatistiky (Všetky replikácie)"));
 
-        lblGlobSystemTime = new JLabel("Celkový priem. čas: -");
+        // Inicializácia labelov
+        lblGlobSystemTime = new JLabel("Priemerný čas v systéme: -");
         lblGlobSystemTimeCI = new JLabel("IS 95%: -");
-        lblGlobInitQueue = new JLabel("Celkový rad pred RTG: -");
-        lblGlobOutputQueue = new JLabel("Celkový rad na výstupe: -");
+
+        lblGlobInitQueue = new JLabel("Priemerný rad pred RTG: -");
+        lblGlobInitQueueCI = new JLabel("IS 95%: -");
+
+        lblGlobOutputQueue = new JLabel("Priemerný rad na výstupe: -");
+        lblGlobOutputQueueCI = new JLabel("IS 95%: -");
+
         lblReplications = new JLabel("Dokončené replikácie: 0");
 
-        globPanel.add(lblGlobSystemTime);
-        globPanel.add(lblGlobSystemTimeCI);
-        globPanel.add(lblGlobInitQueue);
-        globPanel.add(lblGlobOutputQueue);
+        // Pridávanie do panela (v poradí L-P, L-P...)
+        globPanel.add(lblGlobSystemTime);     globPanel.add(lblGlobSystemTimeCI);
+        globPanel.add(lblGlobInitQueue);     globPanel.add(lblGlobInitQueueCI);
+        globPanel.add(lblGlobOutputQueue);   globPanel.add(lblGlobOutputQueueCI);
         globPanel.add(lblReplications);
 
         wrapper.add(curPanel);
         wrapper.add(globPanel);
-
         return wrapper;
     }
 
@@ -370,25 +372,34 @@ public class MainGUI extends JFrame implements ISimView {
     }
 
     @Override
-    public void updateGlobalStats(double time, int reps, double avgWait, int served, double initLen, double outLen) {
+    public void updateGlobalStats(double avgSysTime, double sysCiLow, double sysCiHigh,
+                                  double avgInitQ, double initQCiLow, double initQCiHigh,
+                                  double avgOutQ, double outQCiLow, double outQCiHigh,
+                                  int reps, double currentTime) {
 
-    }
+        // --- Čas v systéme ---
+        lblGlobSystemTime.setText(String.format("Priemerný čas v systéme: %.2f min", avgSysTime));
+        lblGlobSystemTimeCI.setText(formatCI("IS 95% (Čas)", sysCiLow, sysCiHigh));
 
-    @Override
-    public void updateGlobalStats(double avgSysTime, double ciLow, double ciHigh, double avgInitQ, double avgOutQ, int reps, double currentTime) {
-        lblGlobSystemTime.setText(String.format("Celkový priem. čas: %.2f min", avgSysTime));
+        // --- Rad pred RTG ---
+        lblGlobInitQueue.setText(String.format("Priemerný rad pred RTG: %.2f osôb", avgInitQ));
+        lblGlobInitQueueCI.setText(formatCI("IS 95% (RTG rad)", initQCiLow, initQCiHigh));
 
-        if (Double.isNaN(ciLow) || Double.isNaN(ciHigh)) {
-            lblGlobSystemTimeCI.setText("IS 95%: počítam...");
-        } else {
-            lblGlobSystemTimeCI.setText(String.format("IS 95%%: <%.2f, %.2f>", ciLow, ciHigh));
-        }
+        // --- Rad na výstupe ---
+        lblGlobOutputQueue.setText(String.format("Priemerný rad na výstupe: %.2f osôb", avgOutQ));
+        lblGlobOutputQueueCI.setText(formatCI("IS 95% (Výst. rad)", outQCiLow, outQCiHigh));
 
-        lblGlobInitQueue.setText(String.format("Celkový rad pred RTG: %.2f osôb", avgInitQ));
-        lblGlobOutputQueue.setText(String.format("Celkový rad na výstupe: %.2f osôb", avgOutQ));
         lblReplications.setText("Dokončené replikácie: " + reps);
-        lblSimTime.setText(String.format("Čas: %.2f s", currentTime));
+
+        // ZMENA TU: Formátovanie simulačného času na HH:MM:SS
+        lblSimTime.setText("Čas: " + formatTime(currentTime));
     }
+
+    private String formatCI(String label, double low, double high) {
+        if (Double.isNaN(low) || Double.isNaN(high)) return label + ": počítam...";
+        return String.format("%s: <%.3f, %.3f>", label, low, high);
+    }
+
 
     @Override public int getTargetCapacity() { return parseSafe(tfTargetCapacity.getText(), 1000); }
     @Override public int getGraphPointsCount() { return Math.max(1, parseSafe(tfGraphPoints.getText(), 5)); }
@@ -408,12 +419,6 @@ public class MainGUI extends JFrame implements ISimView {
         seriesInitQ.add(capacity, initQ);
     }
 
-    @Override
-    public double getWarmUpTime() {
-        // Ak GUI ešte nie je úplne načítané, vrátime default 0, aby to nespadlo
-        if (warmUpTimeSpinner == null) return 0.0;
-        return (Double) warmUpTimeSpinner.getValue();
-    }
 
     @Override
     public void clearEyeballingChart() {
@@ -497,7 +502,7 @@ public class MainGUI extends JFrame implements ISimView {
         try {
             return Double.parseDouble(tfSimStep.getText().trim());
         } catch (Exception e) {
-            return 0.5; // Predvolená hodnota pri chybe
+            return 0.5;
         }
     }
 
@@ -607,6 +612,15 @@ public class MainGUI extends JFrame implements ISimView {
         lblCurOutputQueue.setText(String.format("Rad na výstupe: %.2f osôb", outQ));
         lblCurServed.setText("Vybavených: " + served);
     }
+
+    private String formatTime(double totalSeconds) {
+        long s = (long) totalSeconds;
+        long hours = s / 3600;
+        long minutes = (s % 3600) / 60;
+        long seconds = s % 60;
+        return String.format("%02d:%02d:%02d", hours, minutes, seconds);
+    }
+
 
 
     public static void main(String[] args) {

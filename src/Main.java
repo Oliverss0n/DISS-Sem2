@@ -5,7 +5,7 @@ public class Main {
     public static void main(String[] args) {
 
         double maxTime = 86400;//31_536_000;
-        AirportSimulationCore sim = new AirportSimulationCore(maxTime);
+        AirportSimulationCore sim = new AirportSimulationCore(maxTime,216000);
 
         System.out.println("------ TEST -----");
         sim.runSimulation(1000);

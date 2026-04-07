@@ -17,6 +17,7 @@ public class TimeStat {
     private double sum;
     private double sumOfPowers;
     private double lastValue;
+    private double startTime;
 
     public TimeStat(EventCore core) {
         this.core = core;
@@ -24,6 +25,7 @@ public class TimeStat {
         this.sum = 0;
         this.sumOfPowers = 0;
         this.lastValue = 0;
+        this.startTime = 0;
     }
 
     public void add(double newValue) {
@@ -39,10 +41,15 @@ public class TimeStat {
 
     public double getMean() {
         double currentTime = core.getCurrentTime();
-        if (currentTime == 0) return 0;
+
+        // ZMENA: Čas merania je aktuálny čas mínus čas, kedy sme začali (napr. koniec warmupu)
+        double activeTime = currentTime - startTime;
+        if (activeTime <= 0) return 0;
 
         double totalSum = sum + lastValue * (currentTime - lastChangeTime);
-        return totalSum / currentTime;
+
+        // ZMENA: Delíme iba aktívnym časom!
+        return totalSum / activeTime;
     }
 
     public double getVariance() {
@@ -62,13 +69,14 @@ public class TimeStat {
     }
 
     public void clear(double currentTime) {
-        // Vynulujeme doteraz nazbieranú plochu
         this.sum = 0;
+        // Nezabudni vynulovať aj sumOfPowers pre správnu odchýlku!
+        this.sumOfPowers = 0;
 
-        // KĽÚČOVÉ: Posunieme čas poslednej zmeny na aktuálny čas zahrievania.
-        // Aktuálna hodnota (napr. počet ľudí v rade) OSTÁVA ZACHOVANÁ,
-        // len jej trvanie sa začne merať až od tohto momentu.
         this.lastChangeTime = currentTime;
+
+        // ZMENA: Posunieme štartovací čas merania na koniec zahrievania
+        this.startTime = currentTime;
     }
 
 
