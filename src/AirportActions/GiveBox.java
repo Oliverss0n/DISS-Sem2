@@ -15,41 +15,32 @@ public class GiveBox extends EventSimulation {
     public void execute() {
         AirportSimulationCore simCore = (AirportSimulationCore) eventCore;
 
-        // 1. Ak zákazník už nemá/nemal prepravky, ide na detektor a uvoľní miesto
         if (!this.customer.hasBoxes()) {
             posliNaMetalCheck(simCore);
             uvolniGiveBox(simCore);
             return;
         }
 
-        // 2. Kontrola, či je na vstupnom páse miesto pre prepravku (max 4)
         if (simCore.isBoxQueueFull(this.customer)) {
-            // Pás je plný, zákazník ostáva stáť na začiatku a čaká na prebudenie (z EndXray alebo StartXray)
             simCore.setWaitingOnGiveBox(this.customer);
             this.eventCore.log(Core.SimLog.LogType.GIVE_BOX_WAIT, this.customer.getId());
             return;
         }
 
-        // 3. Odovzdanie JEDNEJ prepravky
         Box box = this.customer.giveNextBox();
 
-        // Stroj sa zapne len ak je voľný A ZÁROVEŇ nie je plný výstupný pás
         if (simCore.isBoxCheckAvailable(this.customer) && !simCore.isOutputQueueFull(this.customer)) {
             simCore.setBoxCheckAvailable(this.customer, false);
             simCore.planEvent(new StartXray(this.getTime(), simCore, this.customer, box));
             this.eventCore.log(Core.SimLog.LogType.GIVE_BOX_START, this.customer.getId());
         } else {
-            // Ak je stroj obsadený ALEBO je plný výstup, prepravka ide na pás pred röntgen
             simCore.addToBoxQueue(this.customer, box);
             this.eventCore.log(Core.SimLog.LogType.GIVE_BOX_START, this.customer.getId());
         }
 
-        // 4. Rozhodnutie čo ďalej
         if (this.customer.hasBoxes()) {
-            // Má ďalšie prepravky, naplánuje si ďalšie položenie (napr. o 0.1s pre simuláciu manipulácie)
             simCore.planEvent(new GiveBox(this.getTime() + 0.1, simCore, this.customer));
         } else {
-            // Odovzdal poslednú prepravku -> môže ísť na detektor a uvoľniť vstupnú pozíciu
             posliNaMetalCheck(simCore);
             uvolniGiveBox(simCore);
         }

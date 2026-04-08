@@ -42,13 +42,13 @@ public class TimeStat {
     public double getMean() {
         double currentTime = core.getCurrentTime();
 
-        // ZMENA: Čas merania je aktuálny čas mínus čas, kedy sme začali (napr. koniec warmupu)
         double activeTime = currentTime - startTime;
-        if (activeTime <= 0) return 0;
+        if (activeTime <= 0) {
+            return 0;
+        }
 
         double totalSum = sum + lastValue * (currentTime - lastChangeTime);
 
-        // ZMENA: Delíme iba aktívnym časom!
         return totalSum / activeTime;
     }
 
@@ -70,12 +70,10 @@ public class TimeStat {
 
     public void clear(double currentTime) {
         this.sum = 0;
-        // Nezabudni vynulovať aj sumOfPowers pre správnu odchýlku!
         this.sumOfPowers = 0;
 
         this.lastChangeTime = currentTime;
 
-        // ZMENA: Posunieme štartovací čas merania na koniec zahrievania
         this.startTime = currentTime;
     }
 

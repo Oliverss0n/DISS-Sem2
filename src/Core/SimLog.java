@@ -2,6 +2,7 @@ package Core;
 
 public class SimLog {
 
+    //triedu navrhla AI pre pracu s vypismi
 
     public enum LogType {
         ARRIVAL,

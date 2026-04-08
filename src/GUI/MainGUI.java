@@ -47,7 +47,7 @@ public class MainGUI extends JFrame implements ISimView {
     private JLabel lblGlobOutputQueue;
 
     // Pole textov pre slider
-    private final String[] speedLabels = {"0.1x", "0.25x", "0.5x", "1.0x", "2x", "5x", "10x", "25x", "50x", "100x", "MAX"};
+    private final String[] speedLabels = {"0.1x", "0.25x", "0.5x", "1.0x", "2x", "5x", "10x", "25x", "50x", "100x", "200x"};
 
 
     // Nové atribúty v MainGUI
@@ -70,7 +70,11 @@ public class MainGUI extends JFrame implements ISimView {
 
     //zahrievanie:
     private XYSeries eyeballingSeries;
-    private JSpinner warmUpTimeSpinner;
+    private JTextField tfEyeballingStep, tfEyeballingReps, tfEyeballingCapacity;
+    private JTextField tfDailyCapacity;
+    private JTextField tfExpStart, tfExpEnd, tfExpStep, tfExpReps;
+    private JLabel lblGlobalServed,lblGlobServedCI;
+
 
     public MainGUI() {
         setTitle("Airport Security Simulation - MVP");
@@ -105,7 +109,18 @@ public class MainGUI extends JFrame implements ISimView {
         JPanel warmUpControls = new JPanel(new FlowLayout(FlowLayout.LEFT, 15, 10));
         warmUpControls.setBorder(BorderFactory.createTitledBorder("Vizuálny odhad (Eyeballing)"));
 
-        JButton btnRunEyeballing = new JButton("Spustiť pozorovanie ustálenia");
+        tfEyeballingStep = new JTextField("3600", 5);
+        tfEyeballingReps = new JTextField("1", 4);
+        tfEyeballingCapacity = new JTextField("5760", 6);
+
+        warmUpControls.add(new JLabel("Krok (s):"));
+        warmUpControls.add(tfEyeballingStep);
+        warmUpControls.add(new JLabel("Replikácie:"));
+        warmUpControls.add(tfEyeballingReps);
+        warmUpControls.add(new JLabel("Kapacita:"));
+        warmUpControls.add(tfEyeballingCapacity);
+
+        JButton btnRunEyeballing = new JButton("Spustiť pozorovanie");
         btnRunEyeballing.addActionListener(e -> presenter.runEyeballingObservation());
         warmUpControls.add(btnRunEyeballing);
 
@@ -116,7 +131,7 @@ public class MainGUI extends JFrame implements ISimView {
         eyeballingSeries = new XYSeries("Priemerný počet ľudí v radoch");
         XYSeriesCollection eyeballingDataset = new XYSeriesCollection(eyeballingSeries);
         JFreeChart eyeballingChart = ChartFactory.createXYLineChart(
-                "Sledovanie ustáleného stavu", "Simulačný čas (dni)", "Počet osôb v systéme (ks)",
+                "Sledovanie ustáleného stavu", "Simulačný čas (hodiny)", "Počet osôb v systéme (ks)",
                 eyeballingDataset, PlotOrientation.VERTICAL, true, true, false
         );
 
@@ -146,9 +161,9 @@ public class MainGUI extends JFrame implements ISimView {
     private JPanel buildGraphTab() {
         JPanel panel = new JPanel(new BorderLayout(10, 10));
 
-        // Horný ovládací panel grafu
+        // 1. Horný ovládací panel pre rýchly graf
         JPanel topPanel = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        topPanel.setBorder(BorderFactory.createTitledBorder("Nastavenia grafu (-10% až +10%)"));
+        topPanel.setBorder(BorderFactory.createTitledBorder("Nastavenia grafu (rýchly náhľad)"));
 
         tfTargetCapacity = new JTextField("1000", 6);
         tfGraphPoints = new JTextField("5", 4);
@@ -167,33 +182,53 @@ public class MainGUI extends JFrame implements ISimView {
             if (presenter != null) presenter.runGraphExperiment();
         });
 
-        panel.add(topPanel, BorderLayout.NORTH);
+        // 2. NOVÝ PANEL: Ovládanie pre hromadný export (CSV)
+        JPanel exportPanel = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        exportPanel.setBorder(BorderFactory.createTitledBorder("Hromadný export (Detailná analýza do CSV)"));
 
-        // Vytvorenie JFreeChart
+        tfExpStart = new JTextField("5700", 5);
+        tfExpEnd = new JTextField("5750", 5);
+        tfExpStep = new JTextField("1.0", 4);
+        tfExpReps = new JTextField("500", 5);
+        // btnExperiment je už inicializovaný v konštruktore/atribútoch
+
+        exportPanel.add(new JLabel("Štart:")); exportPanel.add(tfExpStart);
+        exportPanel.add(Box.createHorizontalStrut(10));
+        exportPanel.add(new JLabel("Koniec:")); exportPanel.add(tfExpEnd);
+        exportPanel.add(Box.createHorizontalStrut(10));
+        exportPanel.add(new JLabel("Krok:")); exportPanel.add(tfExpStep);
+        exportPanel.add(Box.createHorizontalStrut(10));
+        exportPanel.add(new JLabel("Replikácie:")); exportPanel.add(tfExpReps);
+        exportPanel.add(Box.createHorizontalStrut(15));
+        exportPanel.add(btnExperiment);
+
+
+        // Spojenie oboch panelov do jedného horného kontajnera
+        JPanel combinedTop = new JPanel(new GridLayout(2, 1));
+        combinedTop.add(topPanel);
+        combinedTop.add(exportPanel);
+        panel.add(combinedTop, BorderLayout.NORTH);
+
+        // --- Vytvorenie JFreeChart (bezo zmien) ---
         seriesTime = new XYSeries("Čas v systéme (min)");
         seriesOutQ = new XYSeries("Rad na batožinu (osoby)");
         seriesInitQ = new XYSeries("Rad pred RTG (osoby)");
 
         XYSeriesCollection dataset = new XYSeriesCollection();
         dataset.addSeries(seriesTime);
-        //dataset.addSeries(seriesOutQ);
-        //dataset.addSeries(seriesInitQ);
 
         JFreeChart chart = ChartFactory.createXYLineChart(
-                "Citlivosť systému na zmenu kapacity", // Titulok
-                "Kapacita (osoby/deň)", // X-os
-                "Čas na bezpečnostnej kontrole (min)", // <--- ZMENENÝ TEXT
+                "Citlivosť systému na zmenu kapacity",
+                "Kapacita (osoby/deň)",
+                "Čas v systéme (HH:MM:SS)",
                 dataset,
                 PlotOrientation.VERTICAL,
                 true, true, false
         );
 
-        // Vylepšenie vzhľadu (aby tam boli bodky)
         XYPlot plot = chart.getXYPlot();
         XYLineAndShapeRenderer renderer = new XYLineAndShapeRenderer();
         renderer.setSeriesPaint(0, Color.RED);
-        renderer.setSeriesPaint(1, Color.BLUE);
-        renderer.setSeriesPaint(2, Color.GREEN);
         plot.setRenderer(renderer);
         plot.setBackgroundPaint(Color.WHITE);
         plot.setDomainGridlinePaint(Color.LIGHT_GRAY);
@@ -207,9 +242,28 @@ public class MainGUI extends JFrame implements ISimView {
         NumberAxis yAxis = (NumberAxis) plot.getRangeAxis();
         yAxis.setAutoRange(true);
         yAxis.setAutoRangeIncludesZero(false);
-        yAxis.setLowerMargin(0.01);
-        yAxis.setUpperMargin(0.01);
+        yAxis.setNumberFormatOverride(new java.text.NumberFormat() {
+            @Override
+            public StringBuffer format(double number, StringBuffer toAppendTo, java.text.FieldPosition pos) {
+                long totalSeconds = (long) (number * 60);
+                long h = totalSeconds / 3600;
+                long m = (totalSeconds % 3600) / 60;
+                long s = totalSeconds % 60;
 
+                // Naformátujeme to ako HH:MM:SS (napr. 00:07:30)
+                return toAppendTo.append(String.format("%02d:%02d:%02d", h, m, s));
+            }
+
+            @Override
+            public StringBuffer format(long number, StringBuffer toAppendTo, java.text.FieldPosition pos) {
+                return format((double) number, toAppendTo, pos);
+            }
+
+            @Override
+            public Number parse(String source, java.text.ParsePosition parsePosition) {
+                return null;
+            }
+        });
 
         ChartPanel chartPanel = new ChartPanel(chart);
         panel.add(chartPanel, BorderLayout.CENTER);
@@ -258,7 +312,10 @@ public class MainGUI extends JFrame implements ISimView {
         btnStop.addActionListener(e -> { if(presenter != null) presenter.stopSimulation(); });
         btnPause.addActionListener(e -> { if(presenter != null) presenter.pauseSimulation(); });
         btnExperiment.addActionListener(e -> {
-            if(presenter != null) presenter.runSensitivityExport();
+            // Ak už je tlačidlo vypnuté (alebo beží iná simulácia), druhý klik sa odignoruje
+            if (btnExperiment.isEnabled() && presenter != null) {
+                presenter.runExperiments();
+            }
         });
 
         speedSlider.addChangeListener(e -> {
@@ -293,8 +350,11 @@ public class MainGUI extends JFrame implements ISimView {
         tfReplications = new JTextField("1000", 6);
         tfInputBelt = new JTextField("4", 3);
         tfOutputBelt = new JTextField("5", 3);
+        tfDailyCapacity = new JTextField("5760", 5);
 
         bottomPanel.add(new JLabel("Počet replikácií:")); bottomPanel.add(tfReplications);
+        bottomPanel.add(Box.createHorizontalStrut(15));
+        bottomPanel.add(new JLabel("Kapacita:")); bottomPanel.add(tfDailyCapacity);
         bottomPanel.add(Box.createHorizontalStrut(15));
         bottomPanel.add(new JLabel("Kapacita pred RTG:")); bottomPanel.add(tfInputBelt);
         bottomPanel.add(Box.createHorizontalStrut(15));
@@ -327,7 +387,7 @@ public class MainGUI extends JFrame implements ISimView {
         curPanel.add(lblCurOutputQueue);
         curPanel.add(lblCurServed);
 
-        JPanel globPanel = new JPanel(new GridLayout(4, 2, 10, 5));
+        JPanel globPanel = new JPanel(new GridLayout(5, 2, 10, 5));
         globPanel.setBorder(BorderFactory.createTitledBorder("Globálne štatistiky (Všetky replikácie)"));
 
         // Inicializácia labelov
@@ -342,18 +402,35 @@ public class MainGUI extends JFrame implements ISimView {
 
         lblReplications = new JLabel("Dokončené replikácie: 0");
 
-        // Pridávanie do panela (v poradí L-P, L-P...)
-        globPanel.add(lblGlobSystemTime);     globPanel.add(lblGlobSystemTimeCI);
-        globPanel.add(lblGlobInitQueue);     globPanel.add(lblGlobInitQueueCI);
-        globPanel.add(lblGlobOutputQueue);   globPanel.add(lblGlobOutputQueueCI);
+        lblGlobalServed = new JLabel("Priem. vybavených: -");
+        lblGlobServedCI = new JLabel("IS 95%: -");
+
+        // 1. riadok: Čas v systéme
+        globPanel.add(lblGlobSystemTime);
+        globPanel.add(lblGlobSystemTimeCI);
+
+// 2. riadok: Rad pred RTG
+        globPanel.add(lblGlobInitQueue);
+        globPanel.add(lblGlobInitQueueCI);
+
+// 3. riadok: Rad na výstupe
+        globPanel.add(lblGlobOutputQueue);
+        globPanel.add(lblGlobOutputQueueCI);
+
+// 4. riadok: Replikácie a prázdne miesto (aby bol pravý stĺpec plný)
         globPanel.add(lblReplications);
+        globPanel.add(new JLabel("")); // <-- TOTO MUSÍ ZOSTAŤ, drží to tvar tabuľky!
+
+// 5. riadok: Vybavení a ich IS (ktorý sme práve pridali)
+        globPanel.add(lblGlobalServed);
+        globPanel.add(lblGlobServedCI);
 
         wrapper.add(curPanel);
         wrapper.add(globPanel);
         return wrapper;
     }
 
-    // ================= IMPLEMENTÁCIA ISimView =================
+
 
     @Override public boolean isVisualMode() { return cbVisualMode.isSelected(); }
     @Override public int getSpeedSliderValue() { return speedSlider.getValue(); }
@@ -375,7 +452,8 @@ public class MainGUI extends JFrame implements ISimView {
     public void updateGlobalStats(double avgSysTime, double sysCiLow, double sysCiHigh,
                                   double avgInitQ, double initQCiLow, double initQCiHigh,
                                   double avgOutQ, double outQCiLow, double outQCiHigh,
-                                  int reps, double currentTime) {
+                                  int reps, double currentTime,
+                                  double avgServed, double servedCiLow, double servedCiHigh) {
 
         // --- Čas v systéme ---
         lblGlobSystemTime.setText(String.format("Priemerný čas v systéme: %.2f min", avgSysTime));
@@ -393,6 +471,11 @@ public class MainGUI extends JFrame implements ISimView {
 
         // ZMENA TU: Formátovanie simulačného času na HH:MM:SS
         lblSimTime.setText("Čas: " + formatTime(currentTime));
+
+        if (lblGlobalServed != null) {
+            lblGlobalServed.setText(String.format("Priem. vybavených: %.0f", avgServed));
+            lblGlobServedCI.setText(formatCI("IS 95% (Vybavení)", servedCiLow, servedCiHigh));
+        }
     }
 
     private String formatCI(String label, double low, double high) {
@@ -432,6 +515,15 @@ public class MainGUI extends JFrame implements ISimView {
         if (eyeballingSeries != null) {
             eyeballingSeries.add(time, value);
         }
+    }
+
+    @Override public int getEyeballingStep() { return parseSafe(tfEyeballingStep.getText(), 3600); }
+    @Override public int getEyeballingReps() { return parseSafe(tfEyeballingReps.getText(), 1); }
+    @Override public int getEyeballingCapacity() { return parseSafe(tfEyeballingCapacity.getText(), 5760); }
+
+    @Override
+    public int getDailyCapacity() {
+        return parseSafe(tfDailyCapacity.getText(), 5706);
     }
 
     @Override
@@ -606,8 +698,12 @@ public class MainGUI extends JFrame implements ISimView {
         return panel;
     }
 
-    public void updateCurrentRepStats(double sysTime, double initQ, double outQ, int served) {
-        lblCurSystemTime.setText(String.format("Čas v systéme: %.2f min", sysTime));
+
+    public void updateCurrentRepStats(double sysTimeMinutes, double initQ, double outQ, int served) {
+        // Premenis minuty na sekundy a sformatujes
+        String formattedTime = formatTime(sysTimeMinutes * 60);
+
+        lblCurSystemTime.setText("Čas v systéme: " + formattedTime);
         lblCurInitQueue.setText(String.format("Rad pred RTG: %.2f osôb", initQ));
         lblCurOutputQueue.setText(String.format("Rad na výstupe: %.2f osôb", outQ));
         lblCurServed.setText("Vybavených: " + served);
@@ -622,6 +718,13 @@ public class MainGUI extends JFrame implements ISimView {
     }
 
 
+    public int getExpStart() { return parseSafe(tfExpStart.getText(), 5700); }
+    public int getExpEnd() { return parseSafe(tfExpEnd.getText(), 5750); }
+    public double getExpStep() {
+        try { return Double.parseDouble(tfExpStep.getText().trim()); }
+        catch(Exception e) { return 1.0; }
+    }
+    public int getExpReps() { return parseSafe(tfExpReps.getText(), 500); }
 
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> {

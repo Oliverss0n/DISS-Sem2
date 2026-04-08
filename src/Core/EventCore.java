@@ -85,8 +85,6 @@ public abstract class EventCore extends MonteCarloCore {
 
             Event current = events.poll();
 
-            // OPRAVA ČASOVÉHO SKOKU: Ak udalosť presahuje maxTime,
-            // nastavíme čas presne na limit a končíme.
             if (current.getTime() > maxTime) {
                 currentTime = maxTime;
                 break;
@@ -96,8 +94,6 @@ public abstract class EventCore extends MonteCarloCore {
             current.execute();
         }
 
-        // Poistka: Ak by fronta udalostí náhodou ostala prázdna skôr,
-        // zarovnáme čas na maxTime pre korektné štatistiky TimeStat.
         if (this.running && currentTime < maxTime) {
             currentTime = maxTime;
         }
@@ -145,13 +141,6 @@ public abstract class EventCore extends MonteCarloCore {
         }
     }
 
-    public EventSleep getSleepEvent() {
-        return sleepEvent;
-    }
-
-    public void setSleepEvent(EventSleep sleepEvent) {
-        this.sleepEvent = sleepEvent;
-    }
 
     public void setSimStep(double step) {
         this.simStep = step;

@@ -14,7 +14,6 @@ public class Customer {
     // 1. POČÍTADLO VYBAVENÝCH PREPRAVIEK (pre synchronizáciu pri odchode)
     private int finishedBoxesCount = 0;
 
-    // 2. STAV DETEKTORA KOVOV
     private boolean passedMetalDetector = false;
 
     public Customer(int id, int boxesCount) {
@@ -26,7 +25,6 @@ public class Customer {
         }
     }
 
-    // --- ZAPÚZDRENÉ MANIPULÁCIE S BOXAMI ---
 
     public Box giveNextBox() {
         if (this.boxes.isEmpty()) {
@@ -39,7 +37,6 @@ public class Customer {
         return !this.boxes.isEmpty();
     }
 
-    // --- SYNCHRONIZÁCIA KONCA SIMULÁCIE ---
 
     public void incrementFinishedBoxes() {
         this.finishedBoxesCount++;
@@ -49,14 +46,7 @@ public class Customer {
         this.passedMetalDetector = state;
     }
 
-    // Cestujúci môže odísť z letiska len ak:
-    // a) Prešiel detektorom
-    // b) Všetky jeho prepravky prešli röntgenom a boli odobraté z pásu
-    public boolean canLeaveAirport() {
-        return passedMetalDetector && (finishedBoxesCount == totalBoxesAtStart);
-    }
 
-    // --- GETTERY A SETTERY ---
 
     public int getId() {
         return id;

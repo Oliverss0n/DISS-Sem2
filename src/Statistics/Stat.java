@@ -2,15 +2,12 @@ package Statistics;
 
 public class Stat {
 
-    //ESTE OVERIT
-
     private double sum = 0;
     private double sumOfPowers = 0;
     private int count = 0;
 
     private static final double[] T_VALUES = {
-            0, // nepoužíva sa
-            12.706, 4.303, 3.182, 2.776, 2.571,
+            0, 12.706, 4.303, 3.182, 2.776, 2.571,
             2.447, 2.365, 2.306, 2.262, 2.228,
             2.201, 2.179, 2.160, 2.145, 2.131,
             2.120, 2.110, 2.101, 2.093, 2.086,

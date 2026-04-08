@@ -19,7 +19,8 @@ public class AirportSimulationCore extends EventCore {
 
     private Random genSeed;
     private ExponentialDist arrivalGen;
-    private double arrivalMean = 15;
+    private double dailyCapacity;
+    private double meanArrivalTime;
     private TriangularDist personalCheckTimeGen;
     private DiscreteEmpiricDist boxCountGen;
     private ContinuousUniformDist xrayGen;
@@ -27,7 +28,6 @@ public class AirportSimulationCore extends EventCore {
     private DiscreteEmpiricDist personalCheckBool;
     private DiscreteEmpiricDist chooseQueue;
 
-    // Linka 1 = lines[0], Linka 2 = lines[1]
     private ServiceLine[] lines = new ServiceLine[] { new ServiceLine(), new ServiceLine() };
 
     private int completedReplications = 0;
@@ -55,7 +55,7 @@ public class AirportSimulationCore extends EventCore {
     @Override
     protected void beforeSimulation() {
         this.genSeed = new Random();
-        this.arrivalGen = new ExponentialDist(this.arrivalMean, genSeed);
+        this.arrivalGen = new ExponentialDist(this.meanArrivalTime, genSeed);
         this.personalCheckTimeGen = new TriangularDist(10, 120, 35, genSeed);
 
         double[] probabilities = {0.15, 0.68, 0.17};
@@ -129,8 +129,6 @@ public class AirportSimulationCore extends EventCore {
     }
 
     public void recordSystemTime(Customer c) {
-        // Kľúčová podmienka: Zákazníka započítame, len ak prišiel DO systému
-        // až po skončení zahrievania.
         if (c.getArrivalTime() >= this.getWarmUpTime()) {
             double timeInSystemMinutes = (currentTime - c.getArrivalTime()) / 60.0;
             servedCustomersCount++;
@@ -299,17 +297,38 @@ public class AirportSimulationCore extends EventCore {
         }
     }
 
-    public ExponentialDist getArrivalGen() { return arrivalGen; }
-    public TriangularDist getPersonalCheckTimeGen() { return personalCheckTimeGen; }
-    public DiscreteEmpiricDist getBoxCountGen() { return boxCountGen; }
-    public ContinuousUniformDist getXrayGen() { return xrayGen; }
-    public ContinuousUniformDist getMetalGen() { return metalGen; }
-    public DiscreteEmpiricDist getChooseQueue() { return chooseQueue; }
-    public DiscreteEmpiricDist getPersonalCheckBool() { return personalCheckBool; }
+    public ExponentialDist getArrivalGen() {
+        return arrivalGen;
+    }
+    public TriangularDist getPersonalCheckTimeGen() {
+        return personalCheckTimeGen;
+    }
+    public DiscreteEmpiricDist getBoxCountGen() {
+        return boxCountGen;
+    }
+    public ContinuousUniformDist getXrayGen() {
+        return xrayGen;
+    }
+    public ContinuousUniformDist getMetalGen() {
+        return metalGen;
+    }
+    public DiscreteEmpiricDist getChooseQueue() {
+        return chooseQueue;
+    }
+    public DiscreteEmpiricDist getPersonalCheckBool() {
+        return personalCheckBool;
+    }
 
-    public double getAvgSystemTime() { return avgSystemTime.getMean(); }
-    public double getSystemTimeCILower() { return avgSystemTime.getConfidenceIntervalLower(); }
-    public double getSystemTimeCIUpper() { return avgSystemTime.getConfidenceIntervalUpper(); }
+    public double getAvgSystemTime() {
+        return avgSystemTime.getMean();
+    }
+
+    public double getSystemTimeCILower() {
+        return avgSystemTime.getConfidenceIntervalLower();
+    }
+    public double getSystemTimeCIUpper() {
+        return avgSystemTime.getConfidenceIntervalUpper();
+    }
 
     public double getInitQueueCILower() {
         return avgInitQueueLenStat.getConfidenceIntervalLower();
@@ -326,58 +345,124 @@ public class AirportSimulationCore extends EventCore {
     }
 
 
-    public double getCurrentInitQueueLen() { return timeStatInitQueue != null ? timeStatInitQueue.getMean() : 0.0; }
-    public double getCurrentOutputQueueLen() { return timeStatOutputCustQueue != null ? timeStatOutputCustQueue.getMean() : 0.0; }
-    public int getServedCustomersCount() { return servedCustomersCount; }
+    public double getCurrentInitQueueLen() {
+        return timeStatInitQueue != null ? timeStatInitQueue.getMean() : 0.0;
+    }
+    public double getCurrentOutputQueueLen() {
+        return timeStatOutputCustQueue != null ? timeStatOutputCustQueue.getMean() : 0.0;
+    }
+    public int getServedCustomersCount() {
+        return servedCustomersCount;
+    }
 
-    public double getGlobalAvgInitQueueLen() { return avgInitQueueLenStat.getMean(); }
-    public double getGlobalAvgOutputQueueLen() { return avgOutputCustQueueLenStat.getMean(); }
-    public double getGlobalServedCustomers() { return avgServedCustomersStat.getMean(); }
-    public int getCompletedReplications() { return completedReplications; }
+    public double getGlobalAvgInitQueueLen() {
+        return avgInitQueueLenStat.getMean();
+    }
 
-    public void setMaxInputBeltSize(int size) { this.maxInputBeltSize = size; }
-    public void setMaxOutputBeltSize(int size) { this.maxOutputQueueSize = size; }
+    public double getGlobalAvgOutputQueueLen() {
+        return avgOutputCustQueueLenStat.getMean();
+    }
+    public double getGlobalServedCustomers() {
+        return avgServedCustomersStat.getMean();
+    }
+    public double getGlobalServedCILower() {
+        return avgServedCustomersStat.getConfidenceIntervalLower();
+    }
+
+    public double getGlobalServedCIUpper() {
+        return avgServedCustomersStat.getConfidenceIntervalUpper();
+    }
+
+    public int getCompletedReplications() {
+        return completedReplications;
+    }
+
+    public void setMaxInputBeltSize(int size) {
+        this.maxInputBeltSize = size;
+    }
+    public void setMaxOutputBeltSize(int size) {
+        this.maxOutputQueueSize = size;
+    }
 
     // =========================================================================
     // LEGACY GETTERY S DEFENVZÍVNYM ZAPUZDRENÍM (Collections.unmodifiableList)
     // =========================================================================
-    public List<Customer> getQueue1() { return Collections.unmodifiableList(lines[0].initQueue); }
-    public List<Customer> getQueue2() { return Collections.unmodifiableList(lines[1].initQueue); }
-    public List<Box> getXrayQueue1() { return Collections.unmodifiableList(lines[0].xrayQueue); }
-    public List<Box> getXrayQueue2() { return Collections.unmodifiableList(lines[1].xrayQueue); }
-    public List<Customer> getMetalicQueue1() { return Collections.unmodifiableList(lines[0].metalicQueue); }
-    public List<Customer> getMetalicQueue2() { return Collections.unmodifiableList(lines[1].metalicQueue); }
-    public List<Box> getOutputBoxQueue1() { return Collections.unmodifiableList(lines[0].outputBoxQueue); }
-    public List<Box> getOutputBoxQueue2() { return Collections.unmodifiableList(lines[1].outputBoxQueue); }
-    public List<Customer> getOutputCustomersQueue1() { return Collections.unmodifiableList(lines[0].outputCustomerQueue); }
-    public List<Customer> getOutputCustomersQueue2() { return Collections.unmodifiableList(lines[1].outputCustomerQueue); }
+    public List<Customer> getQueue1() {
+        return Collections.unmodifiableList(lines[0].initQueue);
+    }
+    public List<Customer> getQueue2() {
+        return Collections.unmodifiableList(lines[1].initQueue);
+    }
+    public List<Box> getXrayQueue1() {
+        return Collections.unmodifiableList(lines[0].xrayQueue);
+    }
+    public List<Box> getXrayQueue2() {
+        return Collections.unmodifiableList(lines[1].xrayQueue);
+    }
+    public List<Customer> getMetalicQueue1() {
+        return Collections.unmodifiableList(lines[0].metalicQueue);
+    }
+    public List<Customer> getMetalicQueue2() {
+        return Collections.unmodifiableList(lines[1].metalicQueue);
+    }
+    public List<Box> getOutputBoxQueue1() {
+        return Collections.unmodifiableList(lines[0].outputBoxQueue);
+    }
+    public List<Box> getOutputBoxQueue2() {
+        return Collections.unmodifiableList(lines[1].outputBoxQueue);
+    }
+    public List<Customer> getOutputCustomersQueue1() {
+        return Collections.unmodifiableList(lines[0].outputCustomerQueue);
+    }
+    public List<Customer> getOutputCustomersQueue2() {
+        return Collections.unmodifiableList(lines[1].outputCustomerQueue);
+    }
 
-    public int getQueue1Size() { return lines[0].initQueue.size(); }
-    public int getQueue2Size() { return lines[1].initQueue.size(); }
-    public int getXrayQueue1Size() { return lines[0].xrayQueue.size(); }
-    public int getXrayQueue2Size() { return lines[1].xrayQueue.size(); }
-    public int getMetalicQueue1Size() { return lines[0].metalicQueue.size(); }
-    public int getMetalicQueue2Size() { return lines[1].metalicQueue.size(); }
-    public int getOutputQueue1Size() { return lines[0].outputBoxQueue.size(); }
-    public int getOutputQueue2Size() { return lines[1].outputBoxQueue.size(); }
-    public int getOutputCustomerQueue1() { return lines[0].outputCustomerQueue.size(); }
-    public int getOutputCustomerQueue2() { return lines[1].outputCustomerQueue.size(); }
+    public int getQueue1Size() {
+        return lines[0].initQueue.size();
+    }
+
+    public int getQueue2Size() {
+        return lines[1].initQueue.size();
+    }
+    public int getXrayQueue1Size() {
+        return lines[0].xrayQueue.size();
+    }
+    public int getXrayQueue2Size() {
+        return lines[1].xrayQueue.size();
+    }
+    public int getMetalicQueue1Size() {
+        return lines[0].metalicQueue.size();
+    }
+    public int getMetalicQueue2Size() {
+        return lines[1].metalicQueue.size();
+    }
+    public int getOutputQueue1Size() {
+        return lines[0].outputBoxQueue.size();
+    }
+    public int getOutputQueue2Size() {
+        return lines[1].outputBoxQueue.size();
+    }
+    public int getOutputCustomerQueue1() {
+        return lines[0].outputCustomerQueue.size();
+    }
+    public int getOutputCustomerQueue2() {
+        return lines[1].outputCustomerQueue.size();
+    }
 
     public double getCurrentAvgSystemTime() {
         return systemTimeStat != null ? systemTimeStat.getMean() : 0.0;
     }
 
 
-    public void setDailyCapacity(int expectedPassengersPerDay) { //CITLIVOST
-        if (expectedPassengersPerDay > 0) {
-            //this.arrivalMean = this.maxTime / expectedPassengersPerDay;
-            this.arrivalMean = 86400.0 / expectedPassengersPerDay;
-        }
+    public void setDailyCapacity(double capacity) {
+        this.dailyCapacity = capacity;
+        this.meanArrivalTime = 86400.0 / capacity;
     }
 
 
     @Override
-    public void resetStatistics() { //???????????
+    public void resetStatistics() {
         this.systemTimeStat = new Stat();
         this.servedCustomersCount = 0;
 
@@ -391,7 +476,6 @@ public class AirportSimulationCore extends EventCore {
             this.timeStatOutputCustQueue.clear(this.currentTime);
         }
 
-        //System.out.println("Zahrievanie skončilo v čase: " + this.currentTime + ". Štatistiky zresetované.");
     }
 
 }

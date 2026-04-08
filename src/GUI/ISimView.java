@@ -28,7 +28,8 @@ public interface ISimView {
     void updateGlobalStats(double avgSysTime, double sysCiLow, double sysCiHigh,
                            double avgInitQ, double initQCiLow, double initQCiHigh,
                            double avgOutQ, double outQCiLow, double outQCiHigh,
-                           int reps, double currentTime);
+                           int reps, double currentTime,
+                           double avgServed, double servedCiLow, double servedCiHigh);
 
     int getTargetCapacity();
     int getGraphPointsCount();
@@ -38,4 +39,15 @@ public interface ISimView {
 
     void clearEyeballingChart();
     void addEyeballingPoint(double time, double value);
+
+    int getEyeballingStep();
+    int getEyeballingReps();
+    int getEyeballingCapacity();
+
+    int getDailyCapacity();
+
+    int getExpStart();
+    int getExpEnd();
+    double getExpStep();
+    int getExpReps();
 }

@@ -5,7 +5,6 @@ import Core.EventCore;
 public class EventSleep extends Event {
     private double simStep;
 
-    // static zabezpečí, že hodnota je zdieľaná všetkými inštanciami
     private static long sleepTime = 100;
 
     public EventSleep(double time, EventCore eventCore, double simStep) {
@@ -16,7 +15,6 @@ public class EventSleep extends Event {
     @Override
     public void execute() {
         try {
-            // Použije aktuálnu statickú hodnotu
             Thread.sleep(sleepTime);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
@@ -29,7 +27,6 @@ public class EventSleep extends Event {
         }
     }
 
-    // Statická metóda, ktorú zavoláš z GUI
     public static void setGlobalSleepTime(long ms) {
         sleepTime = ms;
     }
