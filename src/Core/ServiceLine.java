@@ -15,6 +15,7 @@ public class ServiceLine {
     public boolean isMetalCheckAvailable = true;
     public boolean isBoxCheckAvailable = true;
     public boolean isTakeUpBoxAvailable = true;
+    public boolean isPersonalCheckAvailable = true;
 
     public Customer waitingOnGiveBox = null;
     public Customer waitingForBox = null;
@@ -30,6 +31,7 @@ public class ServiceLine {
         isMetalCheckAvailable = true;
         isBoxCheckAvailable = true;
         isTakeUpBoxAvailable = true;
+        isPersonalCheckAvailable = true;
 
         waitingOnGiveBox = null;
         waitingForBox = null;

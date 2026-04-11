@@ -46,6 +46,7 @@ public class GiveBox extends EventSimulation {
         }
     }
 
+    // pomocna metoda implementovane pomocou AI
     private void posliNaMetalCheck(AirportSimulationCore simCore) {
         if (simCore.isMetalicAvailable(this.customer)) {
             simCore.setMetalicAvailable(this.customer, false);
@@ -57,6 +58,7 @@ public class GiveBox extends EventSimulation {
         }
     }
 
+    // pomocna metoda implementovane pomocou AI
     private void uvolniGiveBox(AirportSimulationCore simCore) {
         simCore.setGiveBoxAvailable(this.customer, true);
         Customer next = simCore.popFromInitQueue(this.customer);

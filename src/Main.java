@@ -4,10 +4,10 @@ import Core.SimulationCore;
 public class Main {
     public static void main(String[] args) {
 
-        double maxTime = 86400;//31_536_000;
-        AirportSimulationCore sim = new AirportSimulationCore(maxTime,360000);//
+        double maxTime = 86400;
+        AirportSimulationCore sim = new AirportSimulationCore(maxTime,360000);
 
-        sim.setDailyCapacity(5760);
+        sim.setDailyCapacity(5707);
 
         System.out.println("------ TEST -----");
         sim.runSimulation(1000);

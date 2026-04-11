@@ -12,10 +12,12 @@ public interface ISimView {
 
 
     void updateLine1(List<String[]> initQ, List<String[]> xrayQ, List<String[]> metalQ,
-                     List<String[]> outBoxQ, List<String[]> outCustQ, int[] progressBars);
+                     List<String[]> outBoxQ, List<String[]> outCustQ, int[] progressBars,
+                     boolean metalFree, boolean personalFree);
 
     void updateLine2(List<String[]> initQ, List<String[]> xrayQ, List<String[]> metalQ,
-                     List<String[]> outBoxQ, List<String[]> outCustQ, int[] progressBars);
+                     List<String[]> outBoxQ, List<String[]> outCustQ, int[] progressBars,
+                     boolean metalFree, boolean personalFree);
 
     void appendLogs(List<String> logs);
     int getReplicationsCount();
@@ -50,4 +52,7 @@ public interface ISimView {
     int getExpEnd();
     double getExpStep();
     int getExpReps();
+
+
+
 }

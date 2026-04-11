@@ -252,9 +252,9 @@ public class AirportSimulationCore extends EventCore {
     }
 
     public Box pollFromBoxQueue(Customer customer) {
-        Box b = getLine(customer).xrayQueue.poll();
+        Box vox = getLine(customer).xrayQueue.poll();
         updateXrayQueueStat();
-        return b;
+        return vox;
     }
 
     public void addCustomerToOutputQueue(Customer c) {
@@ -280,8 +280,8 @@ public class AirportSimulationCore extends EventCore {
     private void updateXrayQueueStat() {
         if (timeStatXrayQueue != null) {
             int total = 0;
-            for (ServiceLine l : lines) {
-                total += l.xrayQueue.size();
+            for (ServiceLine line : lines) {
+                total += line.xrayQueue.size();
             }
             timeStatXrayQueue.add(total);
         }
@@ -290,8 +290,8 @@ public class AirportSimulationCore extends EventCore {
     private void updateOutputCustQueueStat() {
         if (timeStatOutputCustQueue != null) {
             int total = 0;
-            for (ServiceLine l : lines) {
-                total += l.outputCustomerQueue.size() + (l.isTakeUpBoxAvailable ? 0 : 1);
+            for (ServiceLine line : lines) {
+                total += line.outputCustomerQueue.size() + (line.isTakeUpBoxAvailable ? 0 : 1);
             }
             timeStatOutputCustQueue.add(total);
         }
@@ -384,9 +384,6 @@ public class AirportSimulationCore extends EventCore {
         this.maxOutputQueueSize = size;
     }
 
-    // =========================================================================
-    // LEGACY GETTERY S DEFENVZÍVNYM ZAPUZDRENÍM (Collections.unmodifiableList)
-    // =========================================================================
     public List<Customer> getQueue1() {
         return Collections.unmodifiableList(lines[0].initQueue);
     }
@@ -453,6 +450,21 @@ public class AirportSimulationCore extends EventCore {
     public double getCurrentAvgSystemTime() {
         return systemTimeStat != null ? systemTimeStat.getMean() : 0.0;
     }
+
+    public boolean isMetalFree(int lineIndex) {
+        if (!lines[lineIndex].isPersonalCheckAvailable) {
+            return true;
+        }
+        return lines[lineIndex].isMetalCheckAvailable;
+    }
+
+    public boolean isPersonalFree(int lineIndex) {
+        return lines[lineIndex].isPersonalCheckAvailable;
+    }
+    public void setPersonalAvailable(Customer c, boolean available) {
+        getLine(c).isPersonalCheckAvailable = available;
+    }
+
 
 
     public void setDailyCapacity(double capacity) {

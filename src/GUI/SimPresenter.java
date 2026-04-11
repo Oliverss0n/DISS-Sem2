@@ -20,8 +20,11 @@ import java.io.IOException;
 
 public class SimPresenter implements ISimDelegate {
 
+    //TRIEDA BOLA IMPLEMENTOVANA PRIMARNE S POMOCOU AI
+
     private ISimView view;
     private AirportSimulationCore core;
+
     private double warmup = 360000;
 
     public SimPresenter(ISimView view) {
@@ -136,6 +139,8 @@ public class SimPresenter implements ISimDelegate {
         List<String[]> init2 = null, xray2 = null, metal2 = null, outB2 = null, outC2 = null;
         int[] pb1 = null, pb2 = null;
         List<String> logs = null;
+        boolean mFree1 = false, pFree1 = false;
+        boolean mFree2 = false, pFree2 = false;
 
         if (visual) {
             // Linka 1
@@ -145,6 +150,8 @@ public class SimPresenter implements ISimDelegate {
             outB1 = mapBoxes(sim.getOutputBoxQueue1());
             outC1 = mapCustomers(sim.getOutputCustomersQueue1());
             pb1 = new int[]{sim.getQueue1Size(), sim.getXrayQueue1Size(), sim.getMetalicQueue1Size(), sim.getOutputQueue1Size(), sim.getOutputCustomerQueue1()};
+            mFree1 = sim.isMetalFree(0);
+            pFree1 = sim.isPersonalFree(0);
 
             // Linka 2
             init2 = mapCustomers(sim.getQueue2());
@@ -153,6 +160,8 @@ public class SimPresenter implements ISimDelegate {
             outB2 = mapBoxes(sim.getOutputBoxQueue2());
             outC2 = mapCustomers(sim.getOutputCustomersQueue2());
             pb2 = new int[]{sim.getQueue2Size(), sim.getXrayQueue2Size(), sim.getMetalicQueue2Size(), sim.getOutputQueue2Size(), sim.getOutputCustomerQueue2()};
+            mFree2 = sim.isMetalFree(1);
+            pFree2 = sim.isPersonalFree(1);
 
             List<SimLog> rawLogs = sim.drainLogs();
             logs = new ArrayList<>();
@@ -165,6 +174,8 @@ public class SimPresenter implements ISimDelegate {
         final List<String[]> fInit2 = init2, fXray2 = xray2, fMetal2 = metal2, fOutB2 = outB2, fOutC2 = outC2;
         final int[] fPb1 = pb1, fPb2 = pb2;
         final List<String> fLogs = logs;
+        final boolean fm1 = mFree1, fp1 = pFree1;
+        final boolean fm2 = mFree2, fp2 = pFree2;
 
         SwingUtilities.invokeLater(() -> {
             view.updateGlobalStats(globWait, ciLow, ciHigh,
@@ -175,8 +186,8 @@ public class SimPresenter implements ISimDelegate {
 
             if (visual) {
                 view.updateCurrentRepStats(curWait, curInitQ, curOutQ, sim.getServedCustomersCount());
-                view.updateLine1(fInit1, fXray1, fMetal1, fOutB1, fOutC1, fPb1);
-                view.updateLine2(fInit2, fXray2, fMetal2, fOutB2, fOutC2, fPb2);
+                view.updateLine1(fInit1, fXray1, fMetal1, fOutB1, fOutC1, fPb1, fm1, fp1);
+                view.updateLine2(fInit2, fXray2, fMetal2, fOutB2, fOutC2, fPb2, fm2, fp2);
                 if (fLogs != null && !fLogs.isEmpty()) view.appendLogs(fLogs);
             }
         });

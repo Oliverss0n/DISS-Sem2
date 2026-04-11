@@ -16,6 +16,8 @@ public class EndOfPersonalCheck extends EventSimulation {
 
         this.eventCore.log(Core.SimLog.LogType.PERSONAL_CHECK_END, this.customer.getId());
 
+        simCore.setPersonalAvailable(this.customer, true);
+
         Customer next = simCore.popFromMetalicQueue(this.customer);
         if (next != null) {
             simCore.planEvent(new StartMetalCheck(this.getTime(), simCore, next));
